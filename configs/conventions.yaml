@@ -1,0 +1,24 @@
+convention:
+  depth_mode: z
+  P:
+  - [-1.0, 0.0, 0.0]
+  - [0.0, -1.0, 0.0]
+  - [0.0, 0.0, -1.0]
+  label: -x-y-z_z
+  temporal_score: 0.006418
+  cross_score: 0.3234
+  selection_note: "Confirmed manually after 3x margin check failed between -x-y-z_z and -x-y-z_range (see docs/deviations.md D3)"
+  config_snapshot:
+    n_sample_frames: 30
+    frame_gap_temporal: 3
+    static_classes: [2, 3, 4, 5, 6, 7]
+    max_pixels_per_frame: 5000
+    subsample_seed: 0
+    min_depth_m: 0.5
+    min_frame_pixels: 50
+    cross_cam_max_depth_m: 15.0
+    cross_cam_voxel_size_m: 0.5
+    cross_cam_db_max_depth_m: 25.0
+    cross_cam_db_frame_window: [40, 5]
+    min_winner_ratio: 3.0
+    seed: 42

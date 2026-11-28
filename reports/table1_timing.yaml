@@ -1,0 +1,14 @@
+blob_ms_mean: 300.9464988890411
+blob_ms_std: 62.23099631698008
+graph_ms_mean: 47.868233334156685
+graph_ms_std: 16.39617392127202
+desc_ms_mean: 117.42596666590543
+desc_ms_std: 62.98846884191639
+match_ms_mean: 277.8245133350235
+match_ms_std: 144.4529475564287
+backend_ms_mean: 373.21511333284434
+backend_ms_std: 40.617711030496594
+total_ms_mean: 1117.280325556971
+cpu_model: Intel(R) Core(TM) Ultra 7 155H
+omp_num_threads: 1
+n_queries: 30

@@ -1,0 +1,4 @@
+data/
+reports/.seq_cache.pkl
+.pytest_cache/
+__pycache__/
