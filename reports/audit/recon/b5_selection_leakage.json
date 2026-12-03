@@ -1,0 +1,60 @@
+{
+  "local_synthia_sequences": [
+    "SYNTHIA-SEQS-04-SUMMER"
+  ],
+  "sequence_frames_cached": 901,
+  "total_query_windows_stride1": 872,
+  "total_trajectory_path_m": 936.0016325099332,
+  "dev_j_range": [
+    29,
+    449
+  ],
+  "dev_n_queries": 421,
+  "gap_j_range": [
+    450,
+    479
+  ],
+  "gap_n_queries": 30,
+  "hold_j_range": [
+    480,
+    900
+  ],
+  "hold_n_queries": 421,
+  "min_dist_heldout_to_dev_3d_m": {
+    "min": 0.1571622728265315,
+    "p10": 0.5113448708063865,
+    "median": 52.269182214379434,
+    "mean": 49.88505184362988,
+    "max": 111.91467339598502
+  },
+  "heldout_within_m_counts_3d": {
+    "5": 78,
+    "10": 94,
+    "20": 108,
+    "30": 124,
+    "50": 173
+  },
+  "heldout_within_m_frac_3d": {
+    "5": 0.18527315914489312,
+    "10": 0.22327790973871733,
+    "20": 0.25653206650831356,
+    "30": 0.29453681710213775,
+    "50": 0.41092636579572445
+  },
+  "heldout_within_20m_frac_xz": 0.25653206650831356,
+  "closest_pair": {
+    "heldout_j": 827,
+    "dev_j": 265,
+    "dist_3d_m": 0.1571622728265315
+  },
+  "dev_bbox_ptp_xyz_m": [
+    200.988,
+    0.15449999999999964,
+    208.103
+  ],
+  "hold_bbox_ptp_xyz_m": [
+    173.397,
+    0.06700000000000017,
+    170.023
+  ]
+}
