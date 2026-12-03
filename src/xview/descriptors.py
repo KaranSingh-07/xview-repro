@@ -180,76 +180,153 @@ def random_walk_descriptors(
     if np.any(class_ids < 0) or np.any(class_ids > 127):
         raise ValueError("Vertex class_ids must be in [0, 127] to fit int8 descriptors")
     class_i8 = class_ids.astype(np.int8)
-    neighbors = [tuple(nbrs) for nbrs in graph.neighbors]
+    raw_neighbors = graph.neighbors
+    degrees = np.array([len(nbrs) for nbrs in raw_neighbors], dtype=np.int64)
 
-    # Precompute non-backtracking candidate tuples per (cur, prev) pair
-    if no_backtrack:
-        no_bt_map: list[dict[int, tuple[int, ...]]] = []
-        for cur, nbrs in enumerate(neighbors):
-            if len(nbrs) <= 1:
-                no_bt_map.append({p: nbrs for p in nbrs})
-            else:
-                no_bt_map.append({
-                    p: tuple(u for u in nbrs if u != p)
-                    for p in nbrs
-                })
-    else:
-        no_bt_map = []
+    if m == 1:
+        desc[:, 0, 0] = class_i8
+        if not exclude_dup:
+            desc[:, :, :] = class_i8[:, None, None]
+        return desc
 
     max_attempts = (max_attempts_mult * n) if exclude_dup else n
+    active_verts = np.flatnonzero(degrees > 0)
+    if active_verts.size == 0:
+        return desc
 
-    for v in range(N):
-        nbrs_v = neighbors[v]
-        if m > 1 and not nbrs_v:
+    max_deg = int(degrees.max())
+    nbr_pad = np.full((N, max_deg), -1, dtype=np.int64)
+    prev_pos_tbl: np.ndarray | None = None
+    if no_backtrack and N <= 2048:
+        prev_pos_tbl = np.full((N, N), -1, dtype=np.int16)
+        for v in active_verts.tolist():
+            nbrs_v = raw_neighbors[v]
+            d_v = len(nbrs_v)
+            nbr_pad[v, :d_v] = nbrs_v
+            prev_pos_tbl[v, nbrs_v] = np.arange(d_v, dtype=np.int16)
+    else:
+        for v in active_verts.tolist():
+            nbrs_v = raw_neighbors[v]
+            nbr_pad[v, : len(nbrs_v)] = nbrs_v
+
+    # Preserve exact sequential rng.random(max_attempts * (m - 1)) consumption order per active vertex
+    n_act = len(active_verts)
+    u_all = np.empty((n_act, max_attempts, m - 1), dtype=np.float64)
+    stride_u = max_attempts * (m - 1)
+    for idx_v in range(n_act):
+        u_all[idx_v] = rng.random(stride_u).reshape(max_attempts, m - 1)
+
+    can_pack_i64 = (N ** m) < (1 << 62)
+    stride_powers = np.array([N ** (m - 1 - col) for col in range(m)], dtype=np.int64) if can_pack_i64 else None
+
+    # Batch across active vertices to keep working set L3-cache resident
+    batch_size = 128
+    for b0 in range(0, n_act, batch_size):
+        b1 = min(b0 + batch_size, n_act)
+        v_batch = active_verts[b0:b1]
+        B = len(v_batch)
+        u_b = u_all[b0:b1]  # (B, max_attempts, m - 1)
+
+        paths = np.empty((B, max_attempts, m), dtype=np.int64)
+        paths[:, :, 0] = v_batch[:, None]
+
+        # Step 1 from seed vertices
+        deg0 = degrees[v_batch][:, None]  # (B, 1)
+        idx1 = (u_b[:, :, 0] * deg0).astype(np.intp)
+        cur = nbr_pad[v_batch[:, None], idx1]  # (B, max_attempts)
+        paths[:, :, 1] = cur
+        prev = np.broadcast_to(v_batch[:, None], (B, max_attempts)).copy()
+
+        # Steps 2 .. m-1 vectorised across B * max_attempts walks
+        dead_any = False
+        cur_flat = cur.ravel()
+        prev_flat = prev.ravel()
+        for step in range(2, m):
+            c_deg = degrees[cur_flat]
+            if np.any(c_deg == 0):
+                dead_any = True
+                break
+            u_step = u_b[:, :, step - 1].ravel()
+            if no_backtrack:
+                if prev_pos_tbl is not None:
+                    p_pos = prev_pos_tbl[cur_flat, prev_flat]
+                    skip_mask = (p_pos >= 0) & (c_deg > 1)
+                else:
+                    c_nbrs = nbr_pad[cur_flat]
+                    eq_mask = c_nbrs == prev_flat[:, None]
+                    has_prev = np.any(eq_mask, axis=1)
+                    p_pos = np.argmax(eq_mask, axis=1)
+                    skip_mask = has_prev & (c_deg > 1)
+                eff_deg = c_deg - skip_mask
+                k_step = (u_step * eff_deg).astype(np.intp)
+                raw_idx = k_step + (skip_mask & (k_step >= p_pos))
+            else:
+                raw_idx = (u_step * c_deg).astype(np.intp)
+            nxt_flat = nbr_pad[cur_flat, raw_idx]
+            paths[:, :, step] = nxt_flat.reshape(B, max_attempts)
+            prev_flat = cur_flat
+            cur_flat = nxt_flat
+
+        if dead_any:
+            # Rare directed dead-end fallback: run scalar walk loop for this batch preserving RNG
+            for bi, v in enumerate(v_batch.tolist()):
+                u_stream = u_b[bi].ravel().tolist()
+                u_idx = 0
+                seen_s: set[tuple[int, ...]] = set()
+                r_idx = 0
+                nbrs_v = raw_neighbors[v]
+                deg0_s = len(nbrs_v)
+                for _ in range(max_attempts):
+                    if r_idx >= n:
+                        break
+                    c_s = nbrs_v[int(u_stream[u_idx] * deg0_s)]
+                    u_idx += 1
+                    p_s = v
+                    p_list = [v, c_s]
+                    dead_s = False
+                    for _st in range(2, m):
+                        cand_s = (
+                            [u for u in raw_neighbors[c_s] if u != p_s]
+                            if (no_backtrack and len(raw_neighbors[c_s]) > 1)
+                            else raw_neighbors[c_s]
+                        )
+                        if not cand_s:
+                            dead_s = True
+                            break
+                        nx_s = cand_s[int(u_stream[u_idx] * len(cand_s))]
+                        u_idx += 1
+                        p_list.append(nx_s)
+                        p_s = c_s
+                        c_s = nx_s
+                    if dead_s:
+                        break
+                    tp = tuple(p_list)
+                    if exclude_dup:
+                        if tp in seen_s:
+                            continue
+                        seen_s.add(tp)
+                    desc[v, r_idx, :] = class_i8[p_list]
+                    r_idx += 1
             continue
 
-        if m == 1:
-            desc[v, 0, 0] = class_i8[v]
-            if not exclude_dup:
-                desc[v, :, 0] = class_i8[v]
+        if not exclude_dup:
+            desc[v_batch, :, :] = class_i8[paths[:, :n, :]]
             continue
 
-        # Draw batch uniform floats once per vertex to avoid per-step NumPy call overhead
-        u_stream = rng.random(max_attempts * (m - 1)).tolist()
-        u_idx = 0
-        seen: set[tuple[int, ...]] = set()
-        row_idx = 0
-
-        for _ in range(max_attempts):
-            if row_idx >= n:
-                break
-
-            # Step 1 from seed vertex v
-            deg0 = len(nbrs_v)
-            cur = nbrs_v[int(u_stream[u_idx] * deg0)]
-            u_idx += 1
-            prev = v
-            path = [v, cur]
-            dead = False
-
-            for _step in range(2, m):
-                cands = no_bt_map[cur][prev] if no_backtrack else neighbors[cur]
-                deg = len(cands)
-                if deg == 0:
-                    dead = True
-                    break
-                nxt = cands[int(u_stream[u_idx] * deg)]
-                u_idx += 1
-                path.append(nxt)
-                prev = cur
-                cur = nxt
-
-            if dead:
-                break
-
-            t_path = tuple(path)
-            if exclude_dup:
-                if t_path in seen:
-                    continue
-                seen.add(t_path)
-
-            desc[v, row_idx, :] = class_i8[path]
-            row_idx += 1
+        # Deduplicate rows per vertex preserving first-occurrence order
+        if can_pack_i64 and stride_powers is not None:
+            packed = np.einsum("bam,m->ba", paths, stride_powers)  # (B, max_attempts)
+            for bi, v in enumerate(v_batch.tolist()):
+                _, first_idx = np.unique(packed[bi], return_index=True)
+                keep = np.sort(first_idx)[:n]
+                desc[v, : len(keep), :] = class_i8[paths[bi, keep]]
+        else:
+            row_bytes = m * paths.dtype.itemsize
+            for bi, v in enumerate(v_batch.tolist()):
+                pv = np.ascontiguousarray(paths[bi]).view(f"V{row_bytes}").ravel()
+                _, first_idx = np.unique(pv, return_index=True)
+                keep = np.sort(first_idx)[:n]
+                desc[v, : len(keep), :] = class_i8[paths[bi, keep]]
 
     return desc
 
