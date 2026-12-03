@@ -1,0 +1,102 @@
+{
+  "task": "D2",
+  "rows": [
+    {
+      "stage": "blob_single_frame_ms",
+      "run1_mean_ms": 194.9791600006089,
+      "run2_mean_ms": 281.5336533385562,
+      "run1_median_ms": 181.07084999792278,
+      "run2_median_ms": 266.6603999969084,
+      "pct_change_r2_vs_r1": 44.39166387714305,
+      "abs_rel_diff_pct": 36.328296287109836,
+      "threshold_pct": 10.0,
+      "passed": false
+    },
+    {
+      "stage": "gq_recomputed_30f_ms",
+      "run1_mean_ms": 5820.165616666782,
+      "run2_mean_ms": 8203.049719999157,
+      "run1_median_ms": 5159.2235999851255,
+      "run2_median_ms": 8408.423000000766,
+      "pct_change_r2_vs_r1": 40.941860769540384,
+      "abs_rel_diff_pct": 33.98484650095821,
+      "threshold_pct": 10.0,
+      "passed": false
+    },
+    {
+      "stage": "gq_cached_30f_ms",
+      "run1_mean_ms": 33.41595000141145,
+      "run2_mean_ms": 46.313309996427655,
+      "run1_median_ms": 30.221600012737326,
+      "run2_median_ms": 46.962600012193434,
+      "pct_change_r2_vs_r1": 38.59641875951883,
+      "abs_rel_diff_pct": 32.35289025726755,
+      "threshold_pct": 10.0,
+      "passed": false
+    },
+    {
+      "stage": "desc_gen_ms",
+      "run1_mean_ms": 68.32657333676859,
+      "run2_mean_ms": 104.5916866666327,
+      "run1_median_ms": 54.457800011732616,
+      "run2_median_ms": 106.8634500115877,
+      "pct_change_r2_vs_r1": 53.07614820828247,
+      "abs_rel_diff_pct": 41.94480482182827,
+      "threshold_pct": 10.0,
+      "passed": false
+    },
+    {
+      "stage": "match_ms",
+      "run1_mean_ms": 156.95262333222976,
+      "run2_mean_ms": 272.75812000152655,
+      "run1_median_ms": 116.56114998913836,
+      "run2_median_ms": 266.488199995365,
+      "pct_change_r2_vs_r1": 73.7837279878816,
+      "abs_rel_diff_pct": 53.89927920854921,
+      "threshold_pct": 10.0,
+      "passed": false
+    },
+    {
+      "stage": "backend_stage_a_ms",
+      "run1_mean_ms": 206.80552666890435,
+      "run2_mean_ms": 354.72000333538745,
+      "run1_median_ms": 142.78700000431854,
+      "run2_median_ms": 385.5476000026101,
+      "pct_change_r2_vs_r1": 71.5234641206152,
+      "abs_rel_diff_pct": 52.683081627776595,
+      "threshold_pct": 10.0,
+      "passed": false
+    },
+    {
+      "stage": "total_cached_incremental_ms",
+      "run1_mean_ms": 660.4798333399231,
+      "run2_mean_ms": 1059.9167733385304,
+      "run1_median_ms": 515.0247999990825,
+      "run2_median_ms": 1122.8816000075312,
+      "pct_change_r2_vs_r1": 60.476780642753226,
+      "abs_rel_diff_pct": 46.43544848298613,
+      "threshold_pct": 5.0,
+      "passed": false
+    },
+    {
+      "stage": "total_recomputed_window_ms",
+      "run1_mean_ms": 6252.250340004684,
+      "run2_mean_ms": 8935.119530002703,
+      "run1_median_ms": 5721.541649996652,
+      "run2_median_ms": 9255.17580001906,
+      "pct_change_r2_vs_r1": 42.91045694110848,
+      "abs_rel_diff_pct": 35.33026735980472,
+      "threshold_pct": 5.0,
+      "passed": false
+    }
+  ],
+  "drift_diagnostic": {
+    "run1_first5_mean_ms": 447.2427000000607,
+    "run1_last5_mean_ms": 1303.8191800063942,
+    "run2_first5_mean_ms": 1014.8639999970328,
+    "run2_last5_mean_ms": 1232.3103600007016,
+    "battery_status": "Discharging (BatteryStatus=1, 44% remaining)",
+    "power_plan": "Acer (e9d06e15-8e06-4ac5-a911-2da18897f49b)",
+    "cpu": "Intel(R) Core(TM) Ultra 7 155H"
+  }
+}
