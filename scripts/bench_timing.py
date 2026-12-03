@@ -54,6 +54,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import cv2
 import numpy as np
 import yaml
 
@@ -64,17 +65,97 @@ if str(_REPO / "src") not in sys.path:
 from xview.backend import (  # noqa: E402
     BackendConfig,
     localize_query_stage_a,
-    localize_query_stage_b,
     pose_graph_optimize,
     ransac_rigid,
 )
-from xview.blobs import Blob, BlobConfig, extract_blobs, load_convention  # noqa: E402
+from xview.blobs import Blob, BlobConfig, ConventionConfig, extract_blobs, load_convention  # noqa: E402
 from xview.dataset import SynthiaSeq  # noqa: E402
 from xview.descriptors import DescriptorConfig, random_walk_descriptors  # noqa: E402
-from xview.geometry import invert, make_convention_matrix  # noqa: E402
+from xview.geometry import backproject, invert, make_convention_matrix  # noqa: E402
 from xview.graph import GraphConfig, SemanticGraph, build_db_graph  # noqa: E402
 from xview.matching import DbIndex, MatchingConfig, match  # noqa: E402
 from xview.pipeline import _build_db_graph_from_cache, filter_blob_cache  # noqa: E402
+
+
+class _TimedSemanticGraph(SemanticGraph):
+    """Benchmark wrapper around ``SemanticGraph`` recording merging & edge sub-timers."""
+
+    def __init__(self, cfg: GraphConfig) -> None:
+        super().__init__(cfg)
+        self.t_merging_ms = 0.0
+        self.t_edges_ms = 0.0
+
+    def _find_or_create_vertex(self, class_id: int, p_ref: np.ndarray, frame_idx: int) -> int:
+        t0 = time.perf_counter()
+        res = super()._find_or_create_vertex(class_id, p_ref, frame_idx)
+        self.t_merging_ms += (time.perf_counter() - t0) * 1000.0
+        return res
+
+    def _add_edges_for_frame(self, cur_vids: list[int], prev_vids: list[int]) -> None:
+        t0 = time.perf_counter()
+        super()._add_edges_for_frame(cur_vids, prev_vids)
+        self.t_edges_ms += (time.perf_counter() - t0) * 1000.0
+
+
+def _extract_blobs_subtimed(
+    class_id_img: np.ndarray,
+    depth_m: np.ndarray,
+    K: np.ndarray,
+    conv: ConventionConfig,
+    cfg: BlobConfig,
+) -> tuple[list[Blob], dict[str, float]]:
+    """Mirror ``xview.blobs.extract_blobs`` identically with 4 fine sub-timers."""
+    tb0 = time.perf_counter()
+    valid_depth = np.isfinite(depth_m) & (depth_m > 0.0)
+    if cfg.max_depth_m is not None:
+        valid_depth &= depth_m <= cfg.max_depth_m
+    pts_cam = backproject(depth_m, K, conv.depth_mode)
+    t_backproject_ms = (time.perf_counter() - tb0) * 1000.0
+
+    ksize = int(cfg.morph_kernel_px)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (ksize, ksize))
+
+    t_morph_ms = 0.0
+    t_cc_ms = 0.0
+    t_med_ms = 0.0
+    blobs: list[Blob] = []
+
+    for cid in cfg.kept_class_ids:
+        tm0 = time.perf_counter()
+        mask = (class_id_img == cid).astype(np.uint8)
+        if not np.any(mask):
+            t_morph_ms += (time.perf_counter() - tm0) * 1000.0
+            continue
+        dilated = cv2.dilate(mask, kernel)
+        closed = cv2.erode(dilated, kernel)
+        t_morph_ms += (time.perf_counter() - tm0) * 1000.0
+
+        tc0 = time.perf_counter()
+        num_labels, cc_map, stats, _ = cv2.connectedComponentsWithStats(
+            closed, connectivity=cfg.connectivity,
+        )
+        t_cc_ms += (time.perf_counter() - tc0) * 1000.0
+
+        td0 = time.perf_counter()
+        for lbl in range(1, num_labels):
+            area_px = int(stats[lbl, cv2.CC_STAT_AREA])
+            if area_px < cfg.min_blob_px:
+                continue
+            px_mask = (cc_map == lbl) & valid_depth
+            if not np.any(px_mask):
+                continue
+            centre_cam = np.median(pts_cam[px_mask], axis=0).astype(np.float64)
+            blobs.append(Blob(class_id=int(cid), centre_cam=centre_cam, area_px=area_px))
+        t_med_ms += (time.perf_counter() - td0) * 1000.0
+
+    sub = {
+        "blob_sub_backproject_ms": t_backproject_ms,
+        "blob_sub_morphology_ms": t_morph_ms,
+        "blob_sub_connected_components_ms": t_cc_ms,
+        "blob_sub_medians_ms": t_med_ms,
+        "blob_sub_sum_ms": t_backproject_ms + t_morph_ms + t_cc_ms + t_med_ms,
+    }
+    return blobs, sub
 
 
 def _get_cpu_model() -> str:
@@ -158,6 +239,7 @@ def main() -> None:
     parser.add_argument("--out-dir", type=str, default=str(_REPO / "reports" / "audit"))
     parser.add_argument("--out-prefix", type=str, default="timing_baseline")
     parser.add_argument("--include-stage-b", action="store_true", help="Also benchmark Stage B pose-graph backend")
+    parser.add_argument("--subtimers", action="store_true", help="Record extract_blobs, G_q sub-timers and combined blob+G_q")
     parser.add_argument("--skip-recomputed", action="store_true", help="Skip 30f recomputed (b1) loop to isolate fast incremental timing")
     parser.add_argument("--pin-cpu", type=int, default=None, help="Optional Windows CPU core index to pin process affinity")
     args = parser.parse_args()
@@ -314,28 +396,47 @@ def main() -> None:
         est_a = localize_query_stage_a(g_q, g_db, (q_idx, db_i), T_local_cam_j, backend_cfg, rng_back)
         t_back = (time.perf_counter() - t0) * 1000.0
 
-        # (f) Optional Stage B pose-graph back-end (using identical RANSAC RNG state)
+        # (f) Optional Stage B pose-graph back-end (measured once cleanly per query)
         extra: dict[str, float] = {}
         if args.include_stage_b:
             rng_b_copy = np.random.default_rng()
             rng_b_copy.bit_generator.state = rng_state_pre_back
             t0 = time.perf_counter()
-            localize_query_stage_b(g_q, g_db, (q_idx, db_i), T_local_cam_j, backend_cfg, rng_b_copy)
-            t_stage_b_total = (time.perf_counter() - t0) * 1000.0
-
-            # Isolate pose_graph_optimize only given RANSAC inliers
-            rng_b_copy2 = np.random.default_rng()
-            rng_b_copy2.bit_generator.state = rng_state_pre_back
-            T_r, inl_r, s_r = ransac_rigid(g_q.pos, g_db.pos, (q_idx, db_i), backend_cfg, rng_b_copy2)
+            T_r, inl_r, s_r = ransac_rigid(g_q.pos, g_db.pos, (q_idx, db_i), backend_cfg, rng_b_copy)
+            t_r_end = time.perf_counter()
             if int(inl_r.sum()) >= 3 and np.isfinite(s_r):
-                t0 = time.perf_counter()
                 pose_graph_optimize(g_q, g_db, (q_idx, db_i), inl_r, T_r, backend_cfg)
-                t_pg_only = (time.perf_counter() - t0) * 1000.0
-            else:
-                t_pg_only = 0.0
+            t_pg_end = time.perf_counter()
+            t_stage_b_total = (t_pg_end - t0) * 1000.0
+            t_pg_only = (t_pg_end - t_r_end) * 1000.0
             extra["backend_stage_b_ms"] = t_stage_b_total
             extra["pose_graph_only_ms"] = t_pg_only
             extra["total_cached_stage_b_ms"] = t_blob_1f + t_gq_cached + t_desc + t_match + t_stage_b_total
+
+        if args.subtimers:
+            t0 = time.perf_counter()
+            bl_comb = extract_blobs(cid_j, dep_j, K_b, conv, blob_cfg)
+            g_q_comb = SemanticGraph(graph_cfg)
+            for fid in win_ids:
+                g_q_comb.add_frame(cached_blobs[fid], T_loc_w @ (poses_b[fid] @ P4), fid)
+            t_comb_ms = (time.perf_counter() - t0) * 1000.0
+
+            bl_sub, bsub = _extract_blobs_subtimed(cid_j, dep_j, K_b, conv, blob_cfg)
+            assert len(bl_sub) == len(bl_comb)
+
+            tg0 = time.perf_counter()
+            tg_q = _TimedSemanticGraph(graph_cfg)
+            for fid in win_ids:
+                tg_q.add_frame(cached_blobs[fid], T_loc_w @ (poses_b[fid] @ P4), fid)
+            t_tg_total_ms = (time.perf_counter() - tg0) * 1000.0
+            assert tg_q.num_vertices == g_q.num_vertices and tg_q.num_edges == g_q.num_edges
+
+            extra.update(bsub)
+            extra["combined_blob_plus_gq_cached_ms"] = t_comb_ms
+            extra["gq_sub_merging_ms"] = tg_q.t_merging_ms
+            extra["gq_sub_edges_ms"] = tg_q.t_edges_ms
+            extra["gq_sub_other_ms"] = max(0.0, t_tg_total_ms - tg_q.t_merging_ms - tg_q.t_edges_ms)
+            extra["gq_sub_wrapped_total_ms"] = t_tg_total_ms
 
         del raw_win
         gc.collect()
@@ -373,6 +474,19 @@ def main() -> None:
     ]
     if args.include_stage_b:
         keys.extend(["backend_stage_b_ms", "pose_graph_only_ms", "total_cached_stage_b_ms"])
+    if args.subtimers:
+        keys.extend([
+            "combined_blob_plus_gq_cached_ms",
+            "blob_sub_backproject_ms",
+            "blob_sub_morphology_ms",
+            "blob_sub_connected_components_ms",
+            "blob_sub_medians_ms",
+            "blob_sub_sum_ms",
+            "gq_sub_merging_ms",
+            "gq_sub_edges_ms",
+            "gq_sub_other_ms",
+            "gq_sub_wrapped_total_ms",
+        ])
     summary = {k: _stats([r[k] for r in per_query]) for k in keys}
 
     payload: dict[str, Any] = {
@@ -380,6 +494,7 @@ def main() -> None:
         "env": thread_env,
         "pin_cpu": args.pin_cpu,
         "skip_recomputed": bool(args.skip_recomputed),
+        "subtimers": bool(args.subtimers),
         "config_path": str(Path(args.config).as_posix()),
         "kept_ids": [int(c) for c in cfg["classes"]["kept_ids"]],
         "n_warmup": len(warmup_j),
@@ -414,6 +529,16 @@ def main() -> None:
         "total_cached_incremental_ms": "Total [Stage A, incremental 1f blob + (b2) cached G_q]",
         "total_cached_stage_b_ms": "Total [Stage B, incremental 1f blob + (b2) cached G_q]",
         "total_recomputed_window_ms": "Total [Stage A, full 30f recomputed (b1) G_q]",
+        "combined_blob_plus_gq_cached_ms": "Combined [1f blob + (b2) cached G_q]",
+        "blob_sub_backproject_ms": "  blob sub: backproject",
+        "blob_sub_morphology_ms": "  blob sub: morphology (dilate+erode)",
+        "blob_sub_connected_components_ms": "  blob sub: connectedComponentsWithStats",
+        "blob_sub_medians_ms": "  blob sub: 3D medians loop",
+        "blob_sub_sum_ms": "  blob sub: sum of 4 sub-stages",
+        "gq_sub_merging_ms": "  G_q sub: vertex merging (_find_or_create_vertex)",
+        "gq_sub_edges_ms": "  G_q sub: edge construction (_add_edges_for_frame)",
+        "gq_sub_other_ms": "  G_q sub: transform + obs bookkeeping",
+        "gq_sub_wrapped_total_ms": "  G_q sub: wrapped total",
     }
     md_lines = [
         f"# Single-Thread Timing (`{args.out_prefix}.json`)\n",

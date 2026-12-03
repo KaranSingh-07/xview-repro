@@ -1,0 +1,14 @@
+﻿
+ProcessName              Id         CPU
+-----------              --         ---
+Antigravity IDE       36536 21291.03125
+chrome                23640 6133.859375
+OneDrive.Sync.Service 21780   3143.5625
+Antigravity IDE        7516  2314.65625
+PxiTpService           3252    1679.625
+ipf_helper            26076  1510.84375
+explorer               7840 1244.953125
+chrome                45352    931.3125
+
+
+
