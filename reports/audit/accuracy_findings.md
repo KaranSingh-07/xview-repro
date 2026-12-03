@@ -1,46 +1,49 @@
-# Phase 2A Controlled Accuracy Audit (`baseline-v1`, `SYNTHIA-SEQS-04-SUMMER`)
+# Phase 2A Reconciled Accuracy Audit (`v2`, `baseline-v1`, `SYNTHIA-SEQS-04-SUMMER`)
 
-Controlled 5-seed (`seeds 0..4`, `stride=1`, `N=872` windows/seed, `kept_ids=[2..9]`) and stride-2 (`N=436` windows) audit executed on branch `audit/phase2a` with zero modifications to `src/xview/` pipeline logic or `configs/default.yaml`. All multi-window uncertainties use 30-frame circular block-bootstrap 95% CIs (`1,000` resamples, `np.random.default_rng(2026)`).
+Canonical 5-seed (`seeds 0..4`, `stride=1`, `N=872` windows/seed, `kept_ids=[2..9]`) and 5-seed stride-2 ablation (`N=436` or `444` windows x `5` seeds) audit executed on branch `audit/phase2a-fix` through `xview.pipeline.run_evaluation` with zero modifications to `src/`, `configs/`, or `docs/`. All seed standard deviations report sample std (`ddof=1`, `N=5`), and multi-window uncertainties use circular block-bootstrap 95% CIs (`L=30` at stride 1, `L=15` at stride 2, `1,000` resamples, `seed=2026`).
+
+## Changes from v1
+
+| Area | v1 Statement | v2 Reconciled Finding | Evidence |
+|---|---|---|---|
+| **Baseline Discrepancy** | Cause of `17.45% -> 22.71%` & `19.72% -> 21.79%` gap unknown | **100% resolved**: archived CSVs came from stale `1a1d522` (`kept_ids=[2..8,15]`, Traffic-light=15, `V_db=1178`); `baseline-v1` (`afc101b`) switched `kept_ids` to `[2..8,9]` (Traffic-sign=9, `V_db=1210`) without regenerating full/ablation CSVs. GN translation fix had `0.00%` `Acc@20m` impact (`max Δerr = 1.49e-8 m`). | [root_cause.md](recon/root_cause.md), [canonical_comparison.md](recon/canonical_comparison.md) |
+| **Q1b Graph Size vs Accuracy** | `81-100` & `>100` split separately; no formal correlation or segment split | Bins `<20, 20-40, 41-60, 61-80, 81+` show a consistent inverted-U across **both** Dev (`61-80`: `36.91%`, `81+`: `15.71%`) and Held-Out (`61-80`: `39.12%`, `81+`: `12.98%`); Spearman `rho(V_q<=80, Acc) = +0.3692`, overall `rho = +0.1519` (`p=6.62e-6`). | [b1_graph_size.md](recon/b1_graph_size.md), [b1_graph_size_bins.csv](recon/b1_graph_size_bins.csv) |
+| **Q1a Operating-Point Arithmetic** | Reported nominal target recall alongside `6.44%` accepted fraction | Reconciled via **exact discrete achieved recall** (`R_correct = 24.45%` at `tau_mean=12.2`, NOT `0.20`). Per-seed `accepted_frac == R_correct * Acc20 / Precision` holds to `1.11e-16`. | [b2_operating_points.md](recon/b2_operating_points.md), [b2_operating_points.csv](recon/b2_operating_points.csv) |
+| **Q2a Paper Comparison & PR AUC** | Mixed operating-point note in `paper_value`; `ddof=0` std; `PR AUC = 0.635` `(0,1)`-anchored only | `paper_pr_auc` & `paper_p_at_r` strictly set to `not provided` per `paper_spec.md`; sample `ddof=1` reported (`0.6347 ± 0.0257` with `(0,1)` anchor vs `0.6288 ± 0.0260` discrete `pr_curve_inliers`); blank Fig. 6/7 template added. | [q2a_paper_comparison.csv](q2/q2a_paper_comparison.csv), [paper_figure_template.csv](q2/paper_figure_template.csv) |
+| **Q2b Ablations (`6a,6b,6c,6e`)** | Single `seed=42` (`1` seed) claimed `static 24.1% > all 21.8%`, etc. | Re-run across **all 5 seeds (`0..4`)** via `run_evaluation` with block-bootstrap 95% CIs: `6e static (21.06%)` vs `all (21.47%)` are indistinguishable (only `dynamic 0.18%` is disjoint); `6c merge=5m (27.20%)` vs `10m (21.47%)` CIs overlap (only `20m 6.61%` is disjoint); `6a`/`6b` CIs overlap across mid settings. | [b4_ablation_5seed.md](recon/b4_ablation_5seed.md), [b4_ablation_5seed_summary.csv](recon/b4_ablation_5seed_summary.csv) |
+| **Q3d Dev/Held-Out Independence** | Described `j=480..900` as completely unseen | Frame-disjointness holds (`0` shared query frames via 30-frame buffer), **but trajectory revisits yield `25.65%` (`108/421`) Held-Out poses within `20 m` of a Dev pose** (`min = 0.16 m`), and `data/synthia/` holds only `SYNTHIA-SEQS-04-SUMMER`. | [b5_selection_leakage.md](recon/b5_selection_leakage.md), [b5_selection_leakage.json](recon/b5_selection_leakage.json) |
+| **Q3 Within-Bin `-s` Behavior** | Pooled `AUROC(-s) = 0.451` only | Conditional within `n_inliers` bins (`3, 4, 5, 6-9, 10+`), `-s` actually has modest **positive** discrimination for `n_inliers >= 6` (`6-9`: `0.543` CI `[0.505, 0.577]`; `10+`: `0.584` CI `[0.507, 0.661]`), proving global `0.451` is Simpson's-paradox confounding by inlier count / DoF. | [b6_within_bin_auroc.md](recon/b6_within_bin_auroc.md), [b6_within_bin_auroc_s.csv](recon/b6_within_bin_auroc_s.csv) |
 
 ---
 
 ## Q1. Why is unfiltered accuracy about 17% instead of 85%?
 
-**Answer (two sentences):** Unfiltered accuracy on `baseline-v1` is `22.71% ± 1.44%` across all queries (`17.45%` on the pre-fix `kept_ids=[2..8,15]` baseline) primarily because `98.39%` of top-5 descriptor matches are geometric outliers (`> 5 m` from ground truth) and `39.01%` of queries receive fewer than 3 GT-consistent matches (`14.72%` receive zero), causing 3-point RANSAC to lock onto aliased street-motif false alignments. Meanwhile, the paper's `85%` is a **filtered precision at a high-confidence operating point**, and when we similarly filter our Stage A predictions via `n_inliers >= tau`, precision reaches `87.21% ± 4.10%` at `R=0.20` (`6.4%` queries accepted) and `95.49% ± 6.04%` at `R=0.10` (`2.9%` queries accepted).
+**Answer (two sentences):** Unfiltered accuracy on canonical `baseline-v1` is `22.71% ± 1.61%` (`ddof=1`; `17.45% ± 0.82%` on the stale `1a1d522` `kept_ids=[2..8,15]` baseline) primarily because `98.39%` of top-5 descriptor matches are geometric outliers (`> 5 m` from ground truth) and `39.01%` of queries receive fewer than 3 GT-consistent matches (`14.72%` receive zero), causing 3-point RANSAC to lock onto aliased false alignments. Meanwhile, the paper's `85%` is a **filtered accuracy at a chosen high-confidence operating point**, and when we filter Stage A via `n_inliers >= tau`, precision reaches `87.21% ± 4.58%` (`ddof=1`) at nominal `R=0.20` (discrete `R_correct = 24.45%`, `6.44%` queries accepted) and `95.49% ± 6.76%` at nominal `R=0.10` (`R_correct = 11.93%`, `2.87%` queries accepted).
 
-### Supporting Evidence (`reports/audit/q1/`)
+### Supporting Evidence (`reports/audit/q1/` & `reports/audit/recon/`)
 
-1. **Q1a — Operating-Point Table (`n_inliers >= tau` vs. `s <= t_c`, both recall definitions)** ([q1a_operating_points.csv](q1/q1a_operating_points.csv)):
-   - Ground-truth baseline (`Recall = TP / P_total` at `100%` recall): `P_total / N = 22.71%` unfiltered `Acc@20m` (`baseline-v1` with `kept_ids=[2..9]` and GN `t = T_init[:3, 3]`, vs. `17.45%` on pre-fix `full_seed_*.csv`). Under `Recall_all = TP / N_all`, recall cannot exceed unfiltered accuracy (`22.71%`), so `target_recall >= 0.30` has `0/5` valid seeds.
-   - Selected `n_inliers >= tau` operating points (`Recall = TP / P_total`, 5-seed mean ± std, 95% block-bootstrap CI):
-     - `R=0.10` (`tau=15.0`): Precision **`95.49% ± 6.04%`** (CI `[87.9%, 100.0%]`), Accepted **`2.87%`** of all queries (`R_correct=11.93%`, `R_all=2.71%`)
-     - `R=0.20` (`tau=12.2`): Precision **`87.21% ± 4.10%`** (CI `[75.3%, 91.6%]`), Accepted **`6.44%`** of all queries (`R_correct=24.45%`, `R_all=5.57%`)
-     - `R=0.30` (`tau=11.0`): Precision **`80.19% ± 5.87%`** (CI `[65.8%, 86.5%]`), Accepted **`9.66%`** of all queries (`R_correct=33.75%`, `R_all=7.68%`)
-     - `R=0.50` (`tau=8.4`): Precision **`57.49% ± 2.94%`** (CI `[40.9%, 69.4%]`), Accepted **`22.80%`** of all queries (`R_correct=57.21%`, `R_all=13.03%`)
-     - `R=1.00` (`tau=3.2`): Precision **`23.02% ± 1.47%`** (CI `[14.9%, 31.6%]`), Accepted **`98.69%`** (`R_all=22.71%`)
-   - Under `s <= t_c`, precision stays near random baseline across the sweep: **`13.86%`** (`R=0.10`), **`16.71%`** (`R=0.20`), **`18.41%`** (`R=0.30`), **`22.88%`** (`R=1.00`).
+1. **Q1a & B2 — Reconciled Operating-Point Table & Identity Check** ([b2_operating_points.md](recon/b2_operating_points.md), [q1a_operating_points.csv](q1/q1a_operating_points.csv)):
+   - Exact per-seed algebraic identity `accepted_fraction == achieved_recall_correct * unfiltered_acc20 / precision` verified across every row (`max |LHS - RHS| = 1.11e-16`).
+   - Selected `n_inliers >= tau` operating points (5-seed `mean ± std`, `ddof=1`):
+     - Nominal `R=0.10` (`tau_mean=15.0`): `R_correct=11.93%`, `R_all=2.71%`, Precision **`95.49% ± 6.76%`**, Accepted **`2.87% ± 0.58%`**
+     - Nominal `R=0.20` (`tau_mean=12.2`): `R_correct=24.45%`, `R_all=5.57%`, Precision **`87.21% ± 4.58%`**, Accepted **`6.44% ± 1.53%`**
+     - Nominal `R=0.30` (`tau_mean=11.0`): `R_correct=33.75%`, `R_all=7.68%`, Precision **`80.19% ± 6.57%`**, Accepted **`9.66% ± 1.72%`**
+     - Nominal `R=0.40` (`tau_mean=9.8`): `R_correct=43.87%`, `R_all=9.98%`, Precision **`69.00% ± 6.29%`**, Accepted **`14.63% ± 2.95%`**
+     - Nominal `R=0.50` (`tau_mean=8.4`): `R_correct=57.21%`, `R_all=13.03%`, Precision **`57.49% ± 3.28%`**, Accepted **`22.80% ± 3.80%`**
+   - Under `s <= t_c`, precision stays near baseline (`13.86%` at `R=0.10`, `16.71%` at `R=0.20`, `18.41%` at `R=0.30`, `20.78%` at `R=0.50`).
 
-2. **Q1b — Query Graph Size vs. Accuracy** ([q1b_graph_size_bins.csv](q1/q1b_graph_size_bins.csv), [q1b_graph_size_vs_acc.png](q1/q1b_graph_size_vs_acc.png)):
-   - `<20` (`n=63`, `7.2%`): `Acc@20m = 3.17% ± 2.24%` (CI `[0.0%, 10.0%]`), median err `143.79 m`
-   - `20-40 (Paper range)` (`n=162`, `18.6%`): `Acc@20m = 13.21% ± 2.83%` (CI `[3.5%, 25.4%]`), median err `61.31 m`
-   - `41-60` (`n=230`, `26.4%`): `Acc@20m = 26.78% ± 1.84%` (CI `[16.4%, 36.9%]`), median err `62.58 m`
-   - `61-80` (`n=238`, `27.3%`): **`Acc@20m = 37.56% ± 1.32%`** (CI `[20.3%, 55.5%]`), median err `42.57 m`
-   - `81-100` (`n=60`, `6.9%`): `Acc@20m = 13.33% ± 4.35%` (CI `[6.6%, 26.2%]`), median err `80.61 m`
-   - `>100` (`n=119`, `13.6%`): `Acc@20m = 13.11% ± 4.07%` (CI `[6.9%, 20.6%]`), median err `51.07 m`
-   - Only `18.6%` of query graphs match the paper's `20–40` size; `74.2%` are larger (`41–182` vertices), and accuracy peaks at `61–80` vertices (`37.56%`) while collapsing at `<20` (`3.17%`) and degrading above `80` (`~13.2%`).
+2. **Q1b & B1 — Query Graph Size vs. Accuracy** ([b1_graph_size.md](recon/b1_graph_size.md), [b1_graph_size_bins.csv](recon/b1_graph_size_bins.csv)):
+   - `<20` (`n=63`, `7.2%`): `3.17% ± 2.51%`, block-boot 95% CI `[0.00%, 10.00%]`, median err `142.83 m`
+   - `20-40` (`n=162`, `18.6%`, paper range): `13.21% ± 3.17%`, CI `[3.50%, 25.36%]`, median err `60.30 m`
+   - `41-60` (`n=230`, `26.4%`): `26.78% ± 2.05%`, CI `[16.44%, 36.88%]`, median err `60.67 m`
+   - `61-80` (`n=238`, `27.3%`): **`37.56% ± 1.47%`**, CI `[20.28%, 55.55%]`, median err `43.69 m`
+   - `81+` (`n=179`, `20.5%`): `13.18% ± 2.64%`, CI `[7.48%, 20.18%]`, median err `55.77 m`
+   - Spearman rank correlation (`n=872`): `rho(V_q <= 80, Acc) = +0.3692` (`p = 8.46e-24`), overall `rho(V_q, Acc) = +0.1519` (`p = 6.62e-06`), consistent across both Dev (`61-80: 36.91%` vs `81+: 15.71%`) and Held-Out (`61-80: 39.12%` vs `81+: 12.98%`).
 
-3. **Q1c — 3D Vertex Position Offset Distribution** ([q1c_vertex_position_error.csv](q1/q1c_vertex_position_error.csv), [q1c_vertex_offset_hist.png](q1/q1c_vertex_offset_hist.png)):
-   - `Nearest same-class G_db vertex` (55,394 `G_q` vertices): median **`6.70 m`**, p90 **`18.72 m`**, `91.03% <= 20 m` (`2 × merge_dist`), `32.65% <= 5.0 m` (`inlier_thresh_m`). Matches the paper's `<= 2 × merge_dist` structural offset bound, but shows `67.35%` of *even the true nearest landmarks* sit farther than RANSAC's `5.0 m` threshold.
-   - `All top-5 descriptor matches` (`265,139` pairs/seed): median **`100.83 ± 0.67 m`**, p90 **`204.46 ± 0.85 m`**, `89.99% > 20 m`, only **`1.46% <= 5.0 m`**.
-   - `Corridor matches (<= 20 m)`: median `12.30 ± 0.09 m`, p90 `18.28 ± 0.04 m`, `14.61% <= 5.0 m`.
-
-4. **Q1d — Descriptor Aliasing** ([q1d_aliasing.csv](q1/q1d_aliasing.csv), [q1d_aliasing_hist.png](q1/q1d_aliasing_hist.png)):
-   - Fraction of top-5 matches within `5 m` of GT: **`1.61% ± 0.03%`** (CI `[1.21%, 2.04%]`; `mean = 4.45` true pairs out of `304.1` matches/query). Within `20 m`: **`10.34% ± 0.15%`** (CI `[8.30%, 12.76%]`).
-   - Queries with **zero** GT-consistent matches (`<= 5 m`): **`14.72% ± 1.61%`** (CI `[7.52%, 23.01%]`); within `10 m`: `8.07%`; within `20 m`: `2.66%`.
-   - Queries with **`< 3` GT-consistent matches (`<= 5 m`)**: **`39.01% ± 1.17%`** (CI `[28.00%, 51.33%]`) — algebraically impossible for 3-point RANSAC to form a valid true consensus without raising `inlier_thresh_m` or reducing descriptor aliasing.
-
-5. **Q1e — Ground-Truth Alignment Sanity Check** ([q1e_gt_alignment.csv](q1/q1e_gt_alignment.csv)):
-   - Across 10 sampled `Omni_B` windows, static pixels projected via `poses_b[j] @ P4` sit **`0.427 m`** median (`2.764 m` p90) from `Omni_F`'s world cloud, with `max ||pos_F - pos_B|| = 0.0001 m`, ruling out coordinate or pose convention bugs.
+3. **Q1c–Q1e — Geometry, Aliasing & Sanity** ([q1c_vertex_position_error.csv](q1/q1c_vertex_position_error.csv), [q1d_aliasing.csv](q1/q1d_aliasing.csv), [q1e_gt_alignment.csv](q1/q1e_gt_alignment.csv)):
+   - Nearest same-class `G_db` vertex offset (55,394 vertices): median `6.70 m`, p90 `18.72 m`, only `32.65% <= 5.0 m` (`91.03% <= 20 m`).
+   - Top-5 descriptor matches: only `1.61% ± 0.03%` (CI `[1.21%, 2.04%]`) sit within `5.0 m`; `39.01% ± 1.17%` of queries have `< 3` GT-consistent matches (`<= 5 m`) and `14.72% ± 1.61%` have `0`.
+   - Q1e camera/world pose alignment median static residual `0.427 m` (`max ||pos_F - pos_B|| = 0.0001 m`).
 
 `confidence: high`
 
@@ -48,75 +51,48 @@ Controlled 5-seed (`seeds 0..4`, `stride=1`, `N=872` windows/seed, `kept_ids=[2.
 
 ## Q2. Do my PR curves match the paper's, and where do they differ?
 
-**Answer (two sentences):** Under our reading of the paper's score (`s <= t_c` RMS residual), our PR curve does **not** match the paper: it stays flat near `~23%` precision (`PR AUC = 0.195 ± 0.017`, failing to climb at low recall), whereas ranking by `n_inliers >= tau` produces a paper-like monotonically decreasing PR curve (`P@R=0.20 = 87.2%`, `PR AUC = 0.635 ± 0.023` under `Recall = TP / (TP + FN)`) — though under `Recall = TP / N_all` our curve drops sharply to `28.2%` at `R=0.20` because unfiltered recall is capped at `22.71%`. Across ablations (`6a, 6b, 6c, 6e`), we reproduce **6a** (`n=200, m=3` best) and **6b** (`L=30 > L=15`), disagree on **6c** (`5 m` beats the paper's stated `10 m` optimum), and obtain a strong gap (`static 24.1%` vs `dynamic 0.23%`) on **6e** where the paper reported inconclusive results.
+**Answer (two sentences):** Under our reading of the paper's score (`s <= t_c` RMS residual), our PR curve stays near random baseline (`PR AUC = 0.1952 ± 0.0189` over correct queries, `0.0446 ± 0.0076` over all queries), whereas ranking by `n_inliers >= tau` produces a paper-like monotonically decreasing curve under `Recall = TP / (TP + FN)` (`PR AUC = 0.6347 ± 0.0257` anchored / `0.6288 ± 0.0260` discrete, `P@R=0.20 = 87.21%`) — though under `Recall = TP / N_all` recall is capped at `22.71%`. Across 5-seed ablations (`6a, 6b, 6c, 6e`), most mid-parameter point differences have overlapping block-bootstrap 95% CIs (including `6e static 21.06%` vs `all 21.47%` and `6c 5 m 27.20%` vs `10 m 21.47%`), with only extreme collapses (`6c merge=20m: 6.61%` and `6e dynamic: 0.18%`) statistically separated (`disjoint 95% CIs`).
 
-### Supporting Evidence (`reports/audit/q2/`)
+### Supporting Evidence (`reports/audit/q2/` & `reports/audit/recon/`)
 
-1. **Q2a — PR Curves & Paper Comparison Table** ([q2a_pr_curves.png](q2/q2a_pr_curves.png), [q2a_pr_curves.csv](q2/q2a_pr_curves.csv), [q2a_paper_comparison.csv](q2/q2a_paper_comparison.csv)):
+1. **Q2a & B3 — Audited PR Comparison** ([q2a_paper_comparison.csv](q2/q2a_paper_comparison.csv), [b3_paper_audit.md](recon/b3_paper_audit.md), [paper_figure_template.csv](q2/paper_figure_template.csv)):
+   - Paper numbers (`arXiv:1709.09905v3`, `paper_spec.md`): `paper_pr_auc = not provided`, `paper_p_at_r = not provided`; only filtered operating point `85%` within `t_L = 20 m` (Sec. IV-D, PDF p. 8) and plotted curves in Fig. 6/7 are published.
 
-| Metric / Curve | Ours (`5-seed mean ± std`) | Paper (`arXiv:1709.09905v3`) |
-|---|---:|---|
-| `s <= t_c (RMS_inliers)` \| `Recall = TP / (TP + FN)` | `PR AUC = 0.195 ± 0.017`, `P@R0.2–0.5 = 23.4% ± 1.3%` | `paper value: not provided` *(Sec. IV-C gives no numeric `s` formula or grid; Fig. 7c operating point = `85%` within `20 m`)* |
-| `s <= t_c (RMS_inliers)` \| `Recall = TP / N_all` | `PR AUC = 0.045 ± 0.007`, `P@R0.2 = 23.3% ± 1.5%`, `R>0.23: n/a` | `paper value: not provided` |
-| `n_inliers >= tau` \| `Recall = TP / (TP + FN)` | `PR AUC = 0.635 ± 0.023`, `P@R0.2 = 87.2% ± 4.1%`, `P@R0.3 = 80.2% ± 5.9%` | `paper value: not provided` *(qualitative PR envelope rises toward 1.0 at low recall like Fig. 6/7a)* |
-| `n_inliers >= tau` \| `Recall = TP / N_all` | `PR AUC = 0.144 ± 0.009`, `P@R0.2 = 28.2% ± 4.9%`, `R>0.23: n/a` | `paper value: not provided` *(in Paper Fig. 7a, SYNTHIA curve remains >0.8 past R=0.6)* |
+2. **Q2b & B4 — Canonical 5-Seed Ablations (`stride=2`, `seeds 0..4`)** ([b4_ablation_5seed_summary.csv](recon/b4_ablation_5seed_summary.csv), [b4_ablation_5seed.md](recon/b4_ablation_5seed.md)):
 
-2. **Q2b — Re-run Ablations (`stride=2`, `N=436` windows, `kept_ids=[2..9]`)** ([q2b_ablation_summary.csv](q2/q2b_ablation_summary.csv), [q2b_ablations.png](q2/q2b_ablations.png)):
+| Ablation | Setting | `Acc@20m` (5-seed mean ± std) | Block-Boot 95% CI | `n_inliers` PR AUC | P@R=0.20 | Conclusive (`Disjoint 95% CI` vs Best)? |
+|---|---|---:|---:|---:|---:|---|
+| **6a** | `n=200, m=3` | **`27.52% ± 1.48%`** | `[18.44%, 37.16%]` | `0.6490 ± 0.0264` | `89.90%` | Best point est.; CI overlaps all other `6a` (`n=500,m=3` `PR AUC` CI `[0.128, 0.403]` disjoint from `[0.402, 0.756]` of `n=200,m=4` & `n=500,m=5`!) |
+| **6a** | `n=200, m=4` | `21.47% ± 1.42%` | `[14.13%, 29.59%]` | `0.6162 ± 0.0419` | `87.00%` | Overlaps `n=200, m=3` |
+| **6a** | `n=200, m=5` | `16.06% ± 1.55%` | `[9.86%, 23.40%]` | `0.5691 ± 0.0358` | `93.35%` | Overlaps `n=200, m=3` |
+| **6a** | `n=500, m=3` | `13.07% ± 0.99%` | `[7.34%, 19.82%]` | `0.2405 ± 0.0468` | `31.22%` | `Acc@20m` overlaps `[18.44, 37.16]` slightly; `PR AUC` disjoint from `n=200,m=4` |
+| **6a** | `n=500, m=5` | `22.61% ± 1.24%` | `[14.13%, 31.24%]` | `0.6144 ± 0.0360` | `92.76%` | Overlaps `n=200, m=3` |
+| **6b** | `L=30` vs `L=15` | `21.47%` vs `16.44%` | `[14.13, 29.59]` vs `[10.68, 22.93]` | `0.6162` vs `0.4314` | `87.0%` vs `61.7%` | Same direction (`L=30 > L=15`), **inconclusive** (95% CIs overlap) |
+| **6c** | `5m` / `10m` / `20m` | `27.20%` / `21.47%` / `6.61%` | `[16.79, 38.49]` / `[14.13, 29.59]` / `[4.45, 8.94]` | `0.643` / `0.616` / `0.172` | `89.7%` / `87.0%` / `15.6%` | `5m` & `10m` **overlap** (`inconclusive` vs paper's `10m`); both **conclusively** beat `20m` |
+| **6e** | `static` / `all` / `dynamic` | `21.06%` / `21.47%` / `0.18%` | `[13.85, 28.40]` / `[14.13, 29.59]` / `[0.00, 0.55]` | `0.607` / `0.616` / `0.002` | `85.0%` / `87.0%` / `n/a` | `static` ≈ `all` (**inconclusive**, matches paper); both **conclusively** beat `dynamic` (`Car`) |
 
-| Ablation | Measured Results (`Acc@20m` [95% CI] \| `s` PR AUC \| `n_inliers` PR AUC) | Paper Statement | Reproduced? |
-|---|---|---|---|
-| **6a** (`n, m`) | **`(200,3): 27.5%`** `[17.4, 38.3]` (`s: 0.255`, `inl: 0.673`) > `(200,4): 21.8%` > `(500,5): 18.6%` > `(200,5): 16.5%` > `(500,3): 12.2%` | `n=200 and m in 3-5 best` | **Yes** (`(200, 3)` best across all metrics) |
-| **6b** (`L`) | `L=30: 21.8%` `[14.7, 30.7]` (`s: 0.174`, `inl: 0.580`) > `L=15: 15.5%` `[9.9, 21.6]` (`s: 0.141`, `inl: 0.489`) | `larger query graph is better` | **Yes** (`L=30 > L=15`) |
-| **6c** (`merge`) | **`5 m: 25.5%`** `[15.4, 35.1]` (`V_db=2545`, `s: 0.267`, `inl: 0.639`) > `10 m: 21.8%` (`V_db=1210`) > `20 m: 6.2%` (`V_db=485`) | `10 m best` | **No** (`5 m` outperforms `10 m` on accuracy & both PR AUCs, though 95% CIs overlap) |
-| **6e** (`classes`) | `static: 24.1%` `[16.0, 33.0]` (`s: 0.205`, `inl: 0.606`) ≈ `all: 21.8%` `[14.2, 30.3]` >> `dynamic (Car): 0.23%` `[0.0, 0.7]` (`V_db=142`) | `inconclusive` | **Partial/Different** (`static` ≈ `all`, but `dynamic` alone collapses to `0.23%`) |
-
-`confidence: medium` *(exact numeric coordinates of paper PR curves and exact `t_c`/`s` definition are absent from `ethz-asl/x-view` and `arXiv:1709.09905v3`, limiting numeric point-by-point matching).*
+`confidence: medium` *(numeric PR coordinates and exact `s` formula are absent from `paper_spec.md`, and 5-seed block-bootstrap CIs are wide due to temporal autocorrelation on `SYNTHIA-SEQS-04-SUMMER`).*
 
 ---
 
 ## Q3. Why does `n_inliers` ranking give high precision while my RMS-residual ranking (`s`) does not?
 
-**Answer (two sentences):** Unweighted RMS residual `s` fails (`AUROC = 0.451 ± 0.008`, `PR AUC = 0.195 ± 0.017`) because **`50.69%` of wrong localizations occur with only `3–5` consensus inliers**, where 6-DoF alignment overfits sparse aliased triplets to artificially low residuals (`median s = 1.96 m` at `n_inliers=3`, vs. `3.01–3.08 m` at `n_inliers >= 9`). By contrast, `n_inliers` directly measures geometric consensus size (`AUROC = 0.799 ± 0.016`, `PR AUC = 0.635 ± 0.023`), generalizing cleanly on the completely disjoint held-out trajectory segment (`j = 480..900`, `PR AUC = 0.671` vs. `0.181` for RMS-only and `0.385` for Dev-tuned `RMS with k_min=8`).
+**Answer (two sentences):** Pooled across all queries, unweighted RMS residual `s` fails (`AUROC = 0.451`) because `50.69%` of wrong localizations occur with `3–5` consensus inliers, where 6-DoF alignment overfits sparse aliased triplets to artificially low residuals (`median s = 1.96 m` at `n_inliers=3` vs `2.93–3.07 m` at `>= 10` inliers). Conditioning within fixed `n_inliers` bins reveals that `-s` has modest **positive** within-bin discrimination for `n_inliers >= 6` (`AUROC = 0.543` in `6-9`, `0.584` in `10+`), proving the global `0.451` inversion is Simpson's-paradox confounding by consensus size while `n_inliers` itself dominates (`AUROC = 0.799`).
 
-### Supporting Evidence (`reports/audit/q3/`)
+### Supporting Evidence (`reports/audit/q3/` & `reports/audit/recon/`)
 
-1. **Q3a — Per-Query Logs**: Saved for all 5 seeds (`872` rows/seed) in `reports/audit/q3/per_query_seed_{0..4}.csv` with `n_inliers`, `s` (`rms_inliers_gn`), `rms_all_matches`, `mean_inlier_dist`, `inlier_ratio`, and `error_m`.
+1. **Q3b–c — Score Ranking & Degrees-of-Freedom Confounding** ([q3b_score_auroc_prauc.csv](q3/q3b_score_auroc_prauc.csv), [q3c_wrong_by_inliers.csv](q3/q3c_wrong_by_inliers.csv)):
+   - `n_inliers` (`AUROC = 0.799 ± 0.016`, `PR AUC = 0.635 ± 0.026`), `inlier_ratio` (`0.654`), `-rms_all_matches` (`0.508`), `-mean_inlier_dist` (`0.457`), `-s` (`0.451`).
 
-2. **Q3b — Score Distributions, AUROC & PR-AUC** ([q3b_score_auroc_prauc.csv](q3/q3b_score_auroc_prauc.csv), [q3b_score_distributions.png](q3/q3b_score_distributions.png)):
+2. **B6 — Within-Bin AUROC of `-s` (Simpson's Paradox Check)** ([b6_within_bin_auroc_s.csv](recon/b6_within_bin_auroc_s.csv), [b6_within_bin_auroc.md](recon/b6_within_bin_auroc.md)):
+   - `n_inliers = 3`: `Acc@20m = 2.78%`, `AUROC(-s) = 0.335 ± 0.109` (CI `[0.200, 0.565]`, `med s = 2.28` correct vs `1.96 m` wrong)
+   - `n_inliers = 4`: `Acc@20m = 6.94%`, `AUROC(-s) = 0.540 ± 0.089` (CI `[0.450, 0.640]`, `med s = 2.45` vs `2.52 m`)
+   - `n_inliers = 5`: `Acc@20m = 9.50%`, `AUROC(-s) = 0.511 ± 0.112` (CI `[0.439, 0.577]`, `med s = 2.71` vs `2.74 m`)
+   - `n_inliers = 6-9`: `Acc@20m = 22.81%`, **`AUROC(-s) = 0.543 ± 0.037`** (CI `[0.505, 0.577]`, `med s = 2.89` vs `2.96 m`)
+   - `n_inliers = 10+`: `Acc@20m = 71.60%`, **`AUROC(-s) = 0.584 ± 0.070`** (CI `[0.507, 0.661]`, `med s = 2.93` vs `3.07 m`)
 
-| Confidence Score | AUROC (Mean ± Std, [95% CI]) | PR AUC (`over_correct`, Mean ± Std, [95% CI]) | `P@R=0.20` | `P@R=0.30` |
-|---|---|---|---|---|
-| **`n_inliers`** | **`0.799 ± 0.016`** `[0.723, 0.855]` | **`0.635 ± 0.023`** `[0.422, 0.760]` | **`87.21%`** | **`80.19%`** |
-| `inlier_ratio` | `0.654 ± 0.013` `[0.546, 0.749]` | `0.295 ± 0.014` `[0.163, 0.487]` | `35.13%` | `35.07%` |
-| `-rms_all_matches` | `0.508 ± 0.005` `[0.408, 0.621]` | `0.225 ± 0.016` `[0.146, 0.314]` | `25.00%` | `25.00%` |
-| `-mean_inlier_dist` | `0.457 ± 0.008` `[0.426, 0.493]` | `0.198 ± 0.018` `[0.133, 0.283]` | `23.50%` | `23.50%` |
-| `-s` (`-rms_inliers`) | `0.451 ± 0.008` `[0.417, 0.488]` | `0.195 ± 0.017` `[0.133, 0.270]` | `23.44%` | `23.44%` |
+3. **Q3d & B5 — Held-Out Segment Generalization & Spatial Leakage Caveat** ([q3d_heldout_variants.csv](q3/q3d_heldout_variants.csv), [b5_selection_leakage.md](recon/b5_selection_leakage.md)):
+   - `SYNTHIA-SEQS-04-SUMMER` (`901` frames, `936.0 m` path) is the only SYNTHIA sequence present in `data/synthia/`.
+   - While `Dev (j=29..449)` and `Held-Out (j=480..900)` share **zero camera frames** (30-frame buffer gap), **trajectory revisits place `25.65%` (`108/421`) of Held-Out poses within `20 m` of a Dev pose** (`18.53% <= 5 m`, min `0.16 m` at `j=827` vs `dev j=265`), and both segments query the same `G_db`. Held-Out results (`inlier_count PR AUC = 0.671` vs `rms_inliers_only = 0.181`) should therefore be interpreted with this single-sequence spatial-revisit caveat.
 
-3. **Q3c — Wrong Localizations Binned by `n_inliers` & RMS vs. Count** ([q3c_wrong_by_inliers.csv](q3/q3c_wrong_by_inliers.csv), [q3c_rms_vs_inliers.png](q3/q3c_rms_vs_inliers.png)):
-   - `n_inliers = 3`: `7.17%` of wrong queries, **`s_median = 1.96 m`** (`s_p10 = 1.06 m`), `mean error = 113.0 m`
-   - `n_inliers = 4`: **`19.93%`** of wrong queries, `s_median = 2.52 m` (`s_p10 = 1.72 m`), `mean error = 114.4 m`
-   - `n_inliers = 5`: **`23.59%`** of wrong queries, `s_median = 2.74 m`, `mean error = 105.4 m`
-   - `n_inliers = 6`: `19.38%` of wrong queries, `s_median = 2.87 m`, `mean error = 94.1 m`
-   - `n_inliers >= 10`: only `4.93%` (`4.18%` in `10–12`, `0.75%` in `>=13`), `s_median = 3.05–3.08 m`.
-   - True positive inliers carry real geometric centroid noise (~`6.7 m` nearest-vertex offset), so genuine consensus fits exhibit larger `s` (`~2.5–3.5 m`) than 3-point overfitting aliases (`~1.0–2.0 m`), making `-s` anti-correlated with correctness (`AUROC = 0.451 < 0.50`).
-
-4. **Q3d — Disjoint Held-Out Trajectory Segment Evaluation** ([q3d_heldout_variants.csv](q3/q3d_heldout_variants.csv), [q3d_heldout_pr.png](q3/q3d_heldout_pr.png)):
-   - Split: `Dev` (`j = 29..449`, 421 windows), `Buffer` (`j = 450..479`, excluded so zero frames overlap), **`Held-Out`** (`j = 480..900`, 421 unseen windows). `k_min = 8` for `rms_with_min_inliers` was selected strictly on `Dev`.
-   - **`Held-Out` (`j = 480..900`) results (5-seed mean ± std)**:
-     - **`inlier_count (n_inliers)`**: **`AUROC = 0.828 ± 0.017`**, **`PR AUC = 0.671 ± 0.043`** (CI `[0.269, 0.849]`), `P@R0.20 = 93.26%`, `P@R0.30 = 88.10%`
-     - `rms_with_min_inliers (-s, k_min=8)`: `AUROC = 0.752 ± 0.023`, `PR AUC = 0.385 ± 0.071` (CI `[0.135, 0.608]`), `max_recall = 63.5%`, `P@R0.20 = 63.93%`
-     - `inlier_ratio`: `AUROC = 0.643 ± 0.026`, `PR AUC = 0.257 ± 0.014`
-     - `rms_all_matches (-rms_all)`: `AUROC = 0.549 ± 0.025`, `PR AUC = 0.222 ± 0.014`
-     - `mean_inlier_dist (-mean)`: `AUROC = 0.453 ± 0.018`, `PR AUC = 0.184 ± 0.016`
-     - `rms_inliers_only (-s, k_min=3)`: `AUROC = 0.448 ± 0.018`, `PR AUC = 0.181 ± 0.015` (CI `[0.087, 0.304]`)
-
-`confidence: high`
-
----
-
-## Open Questions
-
-1. **What exact consensus metric `s` did the paper optimize for PR thresholding?** Our evidence (`paper_spec.md`, Q3b–d) confirms `ethz-asl/x-view` has no code and the paper leaves `s` undefined algebraically; using unweighted inlier RMS actively anti-predicts correctness (`AUROC = 0.451`), whereas `n_inliers` or `Stage B` normalized residuals succeed. Should `n_inliers` (or `-n_inliers` / combined score) replace `s` as the primary PR threshold in downstream Phase 2B improvements?
-2. **Why does `merge_dist_m = 5 m` beat `10 m` and why do 74.2% of `G_q` windows exceed `40` vertices?** Is the paper achieving `20–40` vertices and `10 m` best performance via a shorter depth cap (`max_depth_m < 100 m`, e.g., `30–50 m`), a larger `min_blob_px`, or instance-level merging rather than connected-component class blobs?
-3. **Can outlier rejection before RANSAC improve unfiltered recall above `22.71%`?** Since `39.01%` of queries currently receive `< 3` GT-consistent matches in `top_k = 5` (`5 m`), should we investigate descriptor stop-lists / degree filtering (dropping low-degree aliased walks) or widening `inlier_thresh_m` relative to the measured `6.70 m` nearest-vertex centroid shift?
-4. **Can Stage B pose-graph residuals (`stage_b` residual or weighted inlier-count + odometry consistency) be vectorized / sped up** so 5-seed full evaluation of Stage B is tractable alongside Stage A?
+`confidence: high` *(on the `n_inliers` vs `-s` statistical mechanism and Simpson's-paradox proof; Q3d generalization claim is tempered by single-sequence spatial revisit overlap of `25.65%`).*
