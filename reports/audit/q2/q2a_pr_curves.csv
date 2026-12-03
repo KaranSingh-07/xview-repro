@@ -1,0 +1,487 @@
+score_variant,recall_definition,recall,precision_mean,precision_std
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.0,0.3829847152525833,0.30855752132110326
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.005,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.01,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.015,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.02,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.025,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.03,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.035,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.04,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.045,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.05,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.055,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.06,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.065,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.07,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.075,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.08,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.085,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.09,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.095,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.1,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.105,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.11,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.115,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.12,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.125,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.13,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.135,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.14,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.145,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.15,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.155,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.16,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.165,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.17,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.17500000000000002,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.18,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.185,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.19,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.195,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.2,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.20500000000000002,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.21,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.215,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.22,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.225,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.23,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.23500000000000001,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.24,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.245,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.25,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.255,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.26,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.265,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.27,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.275,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.28,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.28500000000000003,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.29,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.295,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.3,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.305,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.31,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.315,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.32,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.325,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.33,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.335,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.34,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.34500000000000003,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.35000000000000003,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.355,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.36,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.365,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.37,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.375,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.38,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.385,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.39,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.395,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.4,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.405,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.41000000000000003,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.41500000000000004,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.42,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.425,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.43,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.435,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.44,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.445,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.45,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.455,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.46,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.465,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.47000000000000003,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.47500000000000003,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.48,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.485,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.49,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.495,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.5,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.505,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.51,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.515,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.52,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.525,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.53,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.535,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.54,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.545,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.55,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.555,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.56,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.5650000000000001,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.5700000000000001,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.5750000000000001,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.58,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.585,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.59,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.595,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.6,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.605,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.61,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.615,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.62,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.625,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.63,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.635,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.64,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.645,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.65,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.655,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.66,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.665,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.67,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.675,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.68,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.685,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.6900000000000001,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.6950000000000001,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.7000000000000001,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.705,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.71,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.715,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.72,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.725,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.73,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.735,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.74,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.745,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.75,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.755,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.76,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.765,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.77,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.775,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.78,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.785,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.79,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.795,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.8,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.805,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.81,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.8150000000000001,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.8200000000000001,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.8250000000000001,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.8300000000000001,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.835,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.84,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.845,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.85,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.855,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.86,0.23439387566481082,0.01269199736446029
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.865,0.23412541459555097,0.013028856164551102
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.87,0.23410140974885812,0.013059628872371144
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.875,0.23401846595735104,0.013166751493210562
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.88,0.23364586257458173,0.013662465729895592
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.885,0.23330526695447254,0.014134771536656886
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.89,0.23330526695447254,0.014134771536656886
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.895,0.23330526695447254,0.014134771536656886
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.9,0.23330526695447254,0.014134771536656886
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.905,0.23307475410496115,0.014463880527833765
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.91,0.2329544670332943,0.014448058353306467
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.915,0.2329544670332943,0.014448058353306467
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.92,0.2329544670332943,0.014448058353306467
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.925,0.23281770141299069,0.014645773834885004
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.93,0.23208134302523228,0.014628715556049093
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.935,0.23189953551509782,0.014634088137641443
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.9400000000000001,0.23136794333991378,0.014608711520755662
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.9450000000000001,0.23080322582422524,0.014665955227946392
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.9500000000000001,0.23078933048862335,0.014668062841752124
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.9550000000000001,0.23078758990517975,0.014668301418316348
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.96,0.23049149692793192,0.014356842662716812
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.965,0.23017021915000013,0.014631279098827187
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.97,0.23013636162137954,0.014637261936936893
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.975,0.23013636162137954,0.014637261936936893
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.98,0.22983053439959794,0.014325712036696771
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.985,0.22976157192621743,0.014204615758823034
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.99,0.22963689336094423,0.014298680692638408
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],0.995,0.22879275690443182,0.014442294848695835
+s <= t_c (RMS_inliers),Recall = TP / (TP + FN) [correct],1.0,0.22879275690443182,0.014442294848695835
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.0,0.3829847152525833,0.30855752132110326
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.005,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.01,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.015,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.02,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.025,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.03,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.035,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.04,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.045,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.05,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.055,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.06,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.065,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.07,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.075,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.08,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.085,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.09,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.095,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.1,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.105,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.11,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.115,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.12,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.125,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.13,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.135,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.14,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.145,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.15,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.155,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.16,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.165,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.17,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.17500000000000002,0.23442042062087295,0.012659439581827183
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.18,0.23412541459555097,0.013028856164551102
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.185,0.23330526695447254,0.014134771536656886
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.19,0.23307475410496115,0.014463880527833765
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.195,0.23293339839496716,0.014669212656538418
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.2,0.23270326499804309,0.015008886226438761
+s <= t_c (RMS_inliers),Recall = TP / N_all [all],0.20500000000000002,0.23270326499804309,0.015008886226438761
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.0,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.005,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.01,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.015,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.02,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.025,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.03,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.035,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.04,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.045,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.05,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.055,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.06,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.065,1.0,0.0
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.07,0.9739130434782609,0.052173913043478265
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.075,0.9739130434782609,0.052173913043478265
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.08,0.9739130434782609,0.052173913043478265
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.085,0.9739130434782609,0.052173913043478265
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.09,0.9739130434782609,0.052173913043478265
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.095,0.9571969696969698,0.059502258987451324
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.1,0.9571969696969698,0.059502258987451324
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.105,0.9571969696969698,0.059502258987451324
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.11,0.928409090909091,0.048691557467337616
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.115,0.9192693059628544,0.05403384965644513
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.12,0.9130193059628544,0.04546177771745178
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.125,0.9130193059628544,0.04546177771745178
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.13,0.9077667807103291,0.05343282749833799
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.135,0.9077667807103291,0.05343282749833799
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.14,0.9050018037518036,0.05558007226883126
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.145,0.9050018037518036,0.05558007226883126
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.15,0.9050018037518036,0.05558007226883126
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.155,0.9050018037518036,0.05558007226883126
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.16,0.8851507936507936,0.041745250158656017
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.165,0.8851507936507936,0.041745250158656017
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.17,0.87984705027743,0.04228299933316869
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.17500000000000002,0.87984705027743,0.04228299933316869
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.18,0.87984705027743,0.04228299933316869
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.185,0.8762756217060014,0.04473304426121814
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.19,0.8762756217060014,0.04473304426121814
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.195,0.8762756217060014,0.04473304426121814
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.2,0.8720523939533619,0.040952200793853734
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.20500000000000002,0.8720523939533619,0.040952200793853734
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.21,0.8644238699069275,0.04065691888746061
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.215,0.8644238699069275,0.04065691888746061
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.22,0.8644238699069275,0.04065691888746061
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.225,0.8644238699069275,0.04065691888746061
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.23,0.8644238699069275,0.04065691888746061
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.23500000000000001,0.847991437474495,0.030109506651328603
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.24,0.8219947597336313,0.06373798840185879
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.245,0.8219947597336313,0.06373798840185879
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.25,0.8219947597336313,0.06373798840185879
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.255,0.8155156463491471,0.05651750990790136
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.26,0.8155156463491471,0.05651750990790136
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.265,0.8155156463491471,0.05651750990790136
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.27,0.8155156463491471,0.05651750990790136
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.275,0.8155156463491471,0.05651750990790136
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.28,0.8155156463491471,0.05651750990790136
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.28500000000000003,0.8155156463491471,0.05651750990790136
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.29,0.8155156463491471,0.05651750990790136
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.295,0.8018595946806262,0.05873792334296378
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.3,0.8018595946806262,0.05873792334296378
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.305,0.8018595946806262,0.05873792334296378
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.31,0.789031387628863,0.08051759340415507
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.315,0.7794638200612956,0.07691110598620815
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.32,0.7794638200612956,0.07691110598620815
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.325,0.7794638200612956,0.07691110598620815
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.33,0.7794638200612956,0.07691110598620815
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.335,0.7651013383807875,0.064438206112776
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.34,0.7651013383807875,0.064438206112776
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.34500000000000003,0.7651013383807875,0.064438206112776
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.35000000000000003,0.7651013383807875,0.064438206112776
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.355,0.7651013383807875,0.064438206112776
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.36,0.7355314459076692,0.06012130290149615
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.365,0.7355314459076692,0.06012130290149615
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.37,0.7355314459076692,0.06012130290149615
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.375,0.7095619469969938,0.07127293814124737
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.38,0.7095619469969938,0.07127293814124737
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.385,0.7095619469969938,0.07127293814124737
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.39,0.7095619469969938,0.07127293814124737
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.395,0.690011385199241,0.05621714847786833
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.4,0.690011385199241,0.05621714847786833
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.405,0.6662970994849552,0.02583640864392882
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.41000000000000003,0.6552772637806875,0.04023795989242668
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.41500000000000004,0.6552772637806875,0.04023795989242668
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.42,0.6552772637806875,0.04023795989242668
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.425,0.6552772637806875,0.04023795989242668
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.43,0.6552772637806875,0.04023795989242668
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.435,0.6552772637806875,0.04023795989242668
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.44,0.6372556340958097,0.042772250172006324
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.445,0.6372556340958097,0.042772250172006324
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.45,0.6372556340958097,0.042772250172006324
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.455,0.6372556340958097,0.042772250172006324
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.46,0.6372556340958097,0.042772250172006324
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.465,0.6205260743473819,0.02914801581135194
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.47000000000000003,0.6205260743473819,0.02914801581135194
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.47500000000000003,0.6205260743473819,0.02914801581135194
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.48,0.5999658502577462,0.021150995030504268
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.485,0.587944211307636,0.03554661923345828
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.49,0.5749249289058785,0.02935665886220463
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.495,0.5749249289058785,0.02935665886220463
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.5,0.5749249289058785,0.02935665886220463
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.505,0.5749249289058785,0.02935665886220463
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.51,0.5749249289058785,0.02935665886220463
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.515,0.5749249289058785,0.02935665886220463
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.52,0.5749249289058785,0.02935665886220463
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.525,0.5749249289058785,0.02935665886220463
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.53,0.5507517451815218,0.04701556211748148
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.535,0.5507517451815218,0.04701556211748148
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.54,0.5507517451815218,0.04701556211748148
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.545,0.5287688585780181,0.0354863004662949
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.55,0.5287688585780181,0.0354863004662949
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.555,0.5287688585780181,0.0354863004662949
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.56,0.5287688585780181,0.0354863004662949
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.5650000000000001,0.5287688585780181,0.0354863004662949
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.5700000000000001,0.5287688585780181,0.0354863004662949
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.5750000000000001,0.5287688585780181,0.0354863004662949
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.58,0.5287688585780181,0.0354863004662949
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.585,0.5049209323107371,0.05897159905942366
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.59,0.4834535066307876,0.050850968989624594
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.595,0.4834535066307876,0.050850968989624594
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.6,0.4834535066307876,0.050850968989624594
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.605,0.4834535066307876,0.050850968989624594
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.61,0.4834535066307876,0.050850968989624594
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.615,0.4834535066307876,0.050850968989624594
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.62,0.46196974643619615,0.030945045419542724
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.625,0.44391256936689516,0.04253194486407545
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.63,0.44391256936689516,0.04253194486407545
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.635,0.44391256936689516,0.04253194486407545
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.64,0.44391256936689516,0.04253194486407545
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.645,0.44391256936689516,0.04253194486407545
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.65,0.44391256936689516,0.04253194486407545
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.655,0.42136064790273453,0.03198743865603141
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.66,0.42136064790273453,0.03198743865603141
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.665,0.42136064790273453,0.03198743865603141
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.67,0.42136064790273453,0.03198743865603141
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.675,0.42136064790273453,0.03198743865603141
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.68,0.42136064790273453,0.03198743865603141
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.685,0.42136064790273453,0.03198743865603141
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.6900000000000001,0.42136064790273453,0.03198743865603141
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.6950000000000001,0.42136064790273453,0.03198743865603141
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.7000000000000001,0.42136064790273453,0.03198743865603141
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.705,0.4071266934513888,0.046224427935791
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.71,0.4071266934513888,0.046224427935791
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.715,0.4071266934513888,0.046224427935791
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.72,0.4071266934513888,0.046224427935791
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.725,0.38936701500840165,0.0403798104679827
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.73,0.3695665776109167,0.018722512650511475
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.735,0.3695665776109167,0.018722512650511475
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.74,0.3695665776109167,0.018722512650511475
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.745,0.3695665776109167,0.018722512650511475
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.75,0.3695665776109167,0.018722512650511475
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.755,0.3695665776109167,0.018722512650511475
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.76,0.35409224208712653,0.0237093074404332
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.765,0.35409224208712653,0.0237093074404332
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.77,0.35409224208712653,0.0237093074404332
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.775,0.3395898007144561,0.02300975312607225
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.78,0.3395898007144561,0.02300975312607225
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.785,0.3395898007144561,0.02300975312607225
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.79,0.3395898007144561,0.02300975312607225
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.795,0.3395898007144561,0.02300975312607225
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.8,0.3395898007144561,0.02300975312607225
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.805,0.3395898007144561,0.02300975312607225
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.81,0.3395898007144561,0.02300975312607225
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.8150000000000001,0.3395898007144561,0.02300975312607225
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.8200000000000001,0.3269567158978175,0.021154929392128576
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.8250000000000001,0.3269567158978175,0.021154929392128576
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.8300000000000001,0.3269567158978175,0.021154929392128576
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.835,0.31261404319175,0.030154514720357826
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.84,0.31261404319175,0.030154514720357826
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.845,0.31261404319175,0.030154514720357826
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.85,0.31261404319175,0.030154514720357826
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.855,0.31261404319175,0.030154514720357826
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.86,0.31261404319175,0.030154514720357826
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.865,0.31261404319175,0.030154514720357826
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.87,0.2972125617483715,0.018110992682549985
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.875,0.2972125617483715,0.018110992682549985
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.88,0.2972125617483715,0.018110992682549985
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.885,0.2972125617483715,0.018110992682549985
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.89,0.27576975213975186,0.01787479501946758
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.895,0.27576975213975186,0.01787479501946758
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.9,0.27576975213975186,0.01787479501946758
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.905,0.27576975213975186,0.01787479501946758
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.91,0.27576975213975186,0.01787479501946758
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.915,0.27576975213975186,0.01787479501946758
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.92,0.27576975213975186,0.01787479501946758
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.925,0.27576975213975186,0.01787479501946758
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.93,0.2681327787451712,0.010361847932614248
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.935,0.25512030655760515,0.02404653608774294
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.9400000000000001,0.25512030655760515,0.02404653608774294
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.9450000000000001,0.25512030655760515,0.02404653608774294
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.9500000000000001,0.25512030655760515,0.02404653608774294
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.9550000000000001,0.24561318049018274,0.019138960711389416
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.96,0.24561318049018274,0.019138960711389416
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.965,0.23947856507215284,0.015487235397218118
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.97,0.23947856507215284,0.015487235397218118
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.975,0.23947856507215284,0.015487235397218118
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.98,0.23947856507215284,0.015487235397218118
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.985,0.23716490711758179,0.016409991235565254
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.99,0.23506465712107336,0.016967174284110702
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],0.995,0.2329845321350227,0.01934755660578165
+n_inliers >= tau,Recall = TP / (TP + FN) [correct],1.0,0.23015160597597442,0.014667370308269955
+n_inliers >= tau,Recall = TP / N_all [all],0.0,1.0,0.0
+n_inliers >= tau,Recall = TP / N_all [all],0.005,1.0,0.0
+n_inliers >= tau,Recall = TP / N_all [all],0.01,1.0,0.0
+n_inliers >= tau,Recall = TP / N_all [all],0.015,1.0,0.0
+n_inliers >= tau,Recall = TP / N_all [all],0.02,0.961413043478261,0.0519128432011285
+n_inliers >= tau,Recall = TP / N_all [all],0.025,0.928409090909091,0.048691557467337616
+n_inliers >= tau,Recall = TP / N_all [all],0.03,0.9130193059628544,0.04546177771745178
+n_inliers >= tau,Recall = TP / N_all [all],0.035,0.9021171883671883,0.054175076034441806
+n_inliers >= tau,Recall = TP / N_all [all],0.04,0.8822661782661783,0.038391864795328155
+n_inliers >= tau,Recall = TP / N_all [all],0.045,0.8720523939533619,0.040952200793853734
+n_inliers >= tau,Recall = TP / N_all [all],0.05,0.8644238699069275,0.04065691888746061
+n_inliers >= tau,Recall = TP / N_all [all],0.055,0.8155156463491471,0.05651750990790136
+n_inliers >= tau,Recall = TP / N_all [all],0.06,0.8155156463491471,0.05651750990790136
+n_inliers >= tau,Recall = TP / N_all [all],0.065,0.8155156463491471,0.05651750990790136
+n_inliers >= tau,Recall = TP / N_all [all],0.07,0.7848423705521994,0.07138160544793239
+n_inliers >= tau,Recall = TP / N_all [all],0.075,0.7651013383807875,0.064438206112776
+n_inliers >= tau,Recall = TP / N_all [all],0.08,0.7651013383807875,0.064438206112776
+n_inliers >= tau,Recall = TP / N_all [all],0.085,0.7159808841099163,0.052062882372086706
+n_inliers >= tau,Recall = TP / N_all [all],0.09,0.7159808841099163,0.052062882372086706
+n_inliers >= tau,Recall = TP / N_all [all],0.095,0.6552772637806875,0.04023795989242668
+n_inliers >= tau,Recall = TP / N_all [all],0.1,0.6205260743473819,0.02914801581135194
+n_inliers >= tau,Recall = TP / N_all [all],0.105,0.6205260743473819,0.02914801581135194
+n_inliers >= tau,Recall = TP / N_all [all],0.11,0.587944211307636,0.03554661923345828
+n_inliers >= tau,Recall = TP / N_all [all],0.115,0.5659613247041324,0.044131305319465734
+n_inliers >= tau,Recall = TP / N_all [all],0.12,0.5417881409797756,0.05350573864987146
+n_inliers >= tau,Recall = TP / N_all [all],0.125,0.5287688585780181,0.0354863004662949
+n_inliers >= tau,Recall = TP / N_all [all],0.13,0.5287688585780181,0.0354863004662949
+n_inliers >= tau,Recall = TP / N_all [all],0.135,0.4834535066307876,0.050850968989624594
+n_inliers >= tau,Recall = TP / N_all [all],0.14,0.442844408097326,0.066304552725755
+n_inliers >= tau,Recall = TP / N_all [all],0.145,0.442844408097326,0.066304552725755
+n_inliers >= tau,Recall = TP / N_all [all],0.15,0.442844408097326,0.066304552725755
+n_inliers >= tau,Recall = TP / N_all [all],0.155,0.442844408097326,0.066304552725755
+n_inliers >= tau,Recall = TP / N_all [all],0.16,0.3916523579275986,0.05925143194053065
+n_inliers >= tau,Recall = TP / N_all [all],0.165,0.3718519205301137,0.04817921909213953
+n_inliers >= tau,Recall = TP / N_all [all],0.17,0.3718519205301137,0.04817921909213953
+n_inliers >= tau,Recall = TP / N_all [all],0.17500000000000002,0.3573494791574433,0.052949712206772095
+n_inliers >= tau,Recall = TP / N_all [all],0.18,0.3573494791574433,0.052949712206772095
+n_inliers >= tau,Recall = TP / N_all [all],0.185,0.32685167296315737,0.04209109260568282
+n_inliers >= tau,Recall = TP / N_all [all],0.19,0.31250900025709,0.04722722312724591
+n_inliers >= tau,Recall = TP / N_all [all],0.195,0.30567515173662035,0.05688425136911426
+n_inliers >= tau,Recall = TP / N_all [all],0.2,0.2815689884359209,0.048689385089042504
+n_inliers >= tau,Recall = TP / N_all [all],0.20500000000000002,0.2815689884359209,0.048689385089042504
