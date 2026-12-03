@@ -1,0 +1,15 @@
+figure_id,panel,curve_label,x_metric,x_value,y_metric,y_value,digitized_by,notes
+Fig. 6a,Random walk parameters (SYNTHIA),"n=200, m=3",recall,,precision,,,Best legend curve cited in Sec. IV-D
+Fig. 6a,Random walk parameters (SYNTHIA),"n=200, m=4",recall,,precision,,,
+Fig. 6a,Random walk parameters (SYNTHIA),"n=200, m=5",recall,,precision,,,
+Fig. 6a,Random walk parameters (SYNTHIA),"n=500, m=3",recall,,precision,,,
+Fig. 6a,Random walk parameters (SYNTHIA),"n=500, m=5",recall,,precision,,,
+Fig. 6b,Query graph size (SYNTHIA),15 frames,recall,,precision,,,
+Fig. 6b,Query graph size (SYNTHIA),30 frames,recall,,precision,,,
+Fig. 6c,Vertex merging distance (SYNTHIA),10 m,recall,,precision,,,Only numeric SYNTHIA merge dist printed in text (Dense/Coarse values UNKNOWN)
+Fig. 6c,Vertex merging distance (SYNTHIA),Dense,recall,,precision,,,
+Fig. 6c,Vertex merging distance (SYNTHIA),Coarse,recall,,,,,
+Fig. 6e,Semantic classes (SYNTHIA),All classes,recall,,precision,,,
+Fig. 6e,Semantic classes (SYNTHIA),Static classes,recall,,precision,,,
+Fig. 6e,Semantic classes (SYNTHIA),Dynamic classes,recall,,precision,,,
+Fig. 7,Localization PR curve (SYNTHIA),X-View (GT segmentation),recall,,precision,,,Operating point in text: 85% within 20m (PDF p. 8)
