@@ -1,0 +1,26 @@
+{
+  "wt_root": "C:\\Users\\KARAN singh\\Desktop\\WRUP\\X-View\\xview-repro",
+  "seed": 0,
+  "kept_ids": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    15
+  ],
+  "n_queries": 872,
+  "db_vertices": 1178,
+  "db_edges": 8437,
+  "accepted_fraction": 0.9977064220183486,
+  "success_at_20m": 0.1731651376146789,
+  "median_error_m": 82.27225158887623,
+  "inlier_p_at_r020": 0.8157894736842105,
+  "inlier_p_at_r030": 0.6195652173913043,
+  "inlier_p_at_r040": 0.5328467153284672,
+  "inlier_pr_auc": 0.5397159929960241,
+  "s_p_at_r020": NaN,
+  "s_pr_auc": 0.025067528292209946
+}
