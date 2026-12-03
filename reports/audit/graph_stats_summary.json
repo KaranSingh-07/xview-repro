@@ -1,0 +1,98 @@
+{
+  "config": {
+    "kept_ids": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "merge_dist_m": 10.0,
+    "edge_radius_m": 20.0,
+    "window_frames": 30,
+    "stride": 1
+  },
+  "g_db": {
+    "num_vertices": 1210,
+    "num_edges": 9102,
+    "per_class_counts": {
+      "2 (Building)": 345,
+      "3 (Road)": 122,
+      "4 (Sidewalk)": 167,
+      "5 (Fence)": 15,
+      "6 (Vegetation)": 204,
+      "7 (Pole)": 171,
+      "8 (Car)": 142,
+      "9 (Traffic sign)": 44
+    },
+    "degree_summary": {
+      "min": 0,
+      "mean": 15.044628099173554,
+      "std": 9.137860125412685,
+      "median": 15.0,
+      "p95": 31.549999999999955,
+      "max": 44,
+      "isolated": 31,
+      "deg1": 41
+    }
+  },
+  "g_q": {
+    "num_windows": 872,
+    "vertex_count_summary": {
+      "mean": 63.52522935779817,
+      "std": 35.42658523568362,
+      "min": 9.0,
+      "q10": 22.0,
+      "q25": 39.0,
+      "median": 59.0,
+      "q75": 76.0,
+      "q90": 113.89999999999998,
+      "p95": 138.0,
+      "max": 182.0
+    },
+    "edge_count_summary": {
+      "mean": 378.9025229357798,
+      "std": 222.77415002697305,
+      "min": 28.0,
+      "q10": 81.0,
+      "q25": 223.75,
+      "median": 361.0,
+      "q75": 487.25,
+      "q90": 698.9,
+      "p95": 820.4499999999999,
+      "max": 1021.0
+    },
+    "paper_20_40_comparison": {
+      "fraction_below_20": 0.07224770642201835,
+      "fraction_in_20_to_40": 0.18577981651376146,
+      "fraction_above_40": 0.7419724770642202
+    },
+    "pooled_vertex_degree_summary": {
+      "mean": 11.92919810809835,
+      "std": 7.910245317963235,
+      "min": 0.0,
+      "q10": 2.0,
+      "q25": 5.0,
+      "median": 12.0,
+      "q75": 18.0,
+      "q90": 23.0,
+      "p95": 26.0,
+      "max": 41.0
+    },
+    "pooled_isolated_fraction": 0.04090695743221288,
+    "pooled_deg1_fraction": 0.05496985233057732,
+    "per_class_mean_vertices_per_window": {
+      "2 (Building)": 19.708715596330276,
+      "3 (Road)": 6.2786697247706424,
+      "4 (Sidewalk)": 9.740825688073395,
+      "5 (Fence)": 2.6639908256880735,
+      "6 (Vegetation)": 9.0848623853211,
+      "7 (Pole)": 9.042431192660551,
+      "8 (Car)": 5.416284403669724,
+      "9 (Traffic sign)": 1.5894495412844036
+    }
+  }
+}
