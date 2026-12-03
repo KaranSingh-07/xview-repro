@@ -1,1 +1,5 @@
 stage,before_ms,after_ms,speedup,total_cached_ms,commit
+backend_stage_a,131.52,24.91,5.28x,738.76,5fd482c
+blob_extraction,179.66,58.75,3.06x,282.35,7cdc44a
+descriptor_matching,108.51,14.78,7.34x,288.11,6f4c2da
+random_walks,56.18,15.98,3.52x,131.49,1985d00
