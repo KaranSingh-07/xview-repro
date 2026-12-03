@@ -61,7 +61,13 @@ _REPO = Path(__file__).resolve().parent.parent
 if str(_REPO / "src") not in sys.path:
     sys.path.insert(0, str(_REPO / "src"))
 
-from xview.backend import BackendConfig, localize_query_stage_a  # noqa: E402
+from xview.backend import (  # noqa: E402
+    BackendConfig,
+    localize_query_stage_a,
+    localize_query_stage_b,
+    pose_graph_optimize,
+    ransac_rigid,
+)
 from xview.blobs import Blob, BlobConfig, extract_blobs, load_convention  # noqa: E402
 from xview.dataset import SynthiaSeq  # noqa: E402
 from xview.descriptors import DescriptorConfig, random_walk_descriptors  # noqa: E402
@@ -150,7 +156,19 @@ def main() -> None:
     parser.add_argument("--conventions", type=str, default=str(_REPO / "configs" / "conventions.yaml"))
     parser.add_argument("--root", type=str, default=str(_REPO / "data" / "synthia" / "SYNTHIA-SEQS-04-SUMMER"))
     parser.add_argument("--out-dir", type=str, default=str(_REPO / "reports" / "audit"))
+    parser.add_argument("--out-prefix", type=str, default="timing_baseline")
+    parser.add_argument("--include-stage-b", action="store_true", help="Also benchmark Stage B pose-graph backend")
+    parser.add_argument("--skip-recomputed", action="store_true", help="Skip 30f recomputed (b1) loop to isolate fast incremental timing")
+    parser.add_argument("--pin-cpu", type=int, default=None, help="Optional Windows CPU core index to pin process affinity")
     args = parser.parse_args()
+
+    if args.pin_cpu is not None and platform.system() == "Windows":
+        try:
+            import ctypes
+            handle = ctypes.windll.kernel32.GetCurrentProcess()
+            ctypes.windll.kernel32.SetProcessAffinityMask(handle, 1 << int(args.pin_cpu))
+        except Exception:
+            pass
 
     # Enforce/verify single-thread BLAS/OMP env vars
     thread_env = {
@@ -253,13 +271,16 @@ def main() -> None:
         t_blob_1f = (time.perf_counter() - t0) * 1000.0
 
         # (b1) G_q with blobs recomputed for all 30 frames
-        t0 = time.perf_counter()
-        g_q_re = SemanticGraph(graph_cfg)
-        for fid in win_ids:
-            cid_k, dep_k = raw_win[fid]
-            bl_k = extract_blobs(cid_k, dep_k, K_b, conv, blob_cfg)
-            g_q_re.add_frame(bl_k, T_loc_w @ (poses_b[fid] @ P4), fid)
-        t_gq_recomp = (time.perf_counter() - t0) * 1000.0
+        if args.skip_recomputed:
+            t_gq_recomp = float("nan")
+        else:
+            t0 = time.perf_counter()
+            g_q_re = SemanticGraph(graph_cfg)
+            for fid in win_ids:
+                cid_k, dep_k = raw_win[fid]
+                bl_k = extract_blobs(cid_k, dep_k, K_b, conv, blob_cfg)
+                g_q_re.add_frame(bl_k, T_loc_w @ (poses_b[fid] @ P4), fid)
+            t_gq_recomp = (time.perf_counter() - t0) * 1000.0
 
         # (b2) G_q with blobs cached per frame
         t0 = time.perf_counter()
@@ -288,14 +309,38 @@ def main() -> None:
 
         # (e) Stage A back-end (RANSAC + GN)
         T_local_cam_j = g_q.frame_pose(j)
+        rng_state_pre_back = rng_back.bit_generator.state
         t0 = time.perf_counter()
-        localize_query_stage_a(g_q, g_db, (q_idx, db_i), T_local_cam_j, backend_cfg, rng_back)
+        est_a = localize_query_stage_a(g_q, g_db, (q_idx, db_i), T_local_cam_j, backend_cfg, rng_back)
         t_back = (time.perf_counter() - t0) * 1000.0
+
+        # (f) Optional Stage B pose-graph back-end (using identical RANSAC RNG state)
+        extra: dict[str, float] = {}
+        if args.include_stage_b:
+            rng_b_copy = np.random.default_rng()
+            rng_b_copy.bit_generator.state = rng_state_pre_back
+            t0 = time.perf_counter()
+            localize_query_stage_b(g_q, g_db, (q_idx, db_i), T_local_cam_j, backend_cfg, rng_b_copy)
+            t_stage_b_total = (time.perf_counter() - t0) * 1000.0
+
+            # Isolate pose_graph_optimize only given RANSAC inliers
+            rng_b_copy2 = np.random.default_rng()
+            rng_b_copy2.bit_generator.state = rng_state_pre_back
+            T_r, inl_r, s_r = ransac_rigid(g_q.pos, g_db.pos, (q_idx, db_i), backend_cfg, rng_b_copy2)
+            if int(inl_r.sum()) >= 3 and np.isfinite(s_r):
+                t0 = time.perf_counter()
+                pose_graph_optimize(g_q, g_db, (q_idx, db_i), inl_r, T_r, backend_cfg)
+                t_pg_only = (time.perf_counter() - t0) * 1000.0
+            else:
+                t_pg_only = 0.0
+            extra["backend_stage_b_ms"] = t_stage_b_total
+            extra["pose_graph_only_ms"] = t_pg_only
+            extra["total_cached_stage_b_ms"] = t_blob_1f + t_gq_cached + t_desc + t_match + t_stage_b_total
 
         del raw_win
         gc.collect()
 
-        return {
+        rec: dict[str, float] = {
             "j": int(j),
             "blob_single_frame_ms": t_blob_1f,
             "gq_recomputed_30f_ms": t_gq_recomp,
@@ -306,6 +351,8 @@ def main() -> None:
             "total_cached_incremental_ms": t_blob_1f + t_gq_cached + t_desc + t_match + t_back,
             "total_recomputed_window_ms": t_gq_recomp + t_desc + t_match + t_back,
         }
+        rec.update(extra)
+        return rec
 
     # 3 warm-up queries
     for jw in warmup_j:
@@ -324,11 +371,15 @@ def main() -> None:
         "total_cached_incremental_ms",
         "total_recomputed_window_ms",
     ]
+    if args.include_stage_b:
+        keys.extend(["backend_stage_b_ms", "pose_graph_only_ms", "total_cached_stage_b_ms"])
     summary = {k: _stats([r[k] for r in per_query]) for k in keys}
 
     payload: dict[str, Any] = {
         "cpu_model": _get_cpu_model(),
         "env": thread_env,
+        "pin_cpu": args.pin_cpu,
+        "skip_recomputed": bool(args.skip_recomputed),
         "config_path": str(Path(args.config).as_posix()),
         "kept_ids": [int(c) for c in cfg["classes"]["kept_ids"]],
         "n_warmup": len(warmup_j),
@@ -347,7 +398,7 @@ def main() -> None:
         "per_query": per_query,
     }
 
-    out_json = out_dir / "timing_baseline.json"
+    out_json = out_dir / f"{args.out_prefix}.json"
     out_json.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
     # Readable Markdown table
@@ -358,14 +409,17 @@ def main() -> None:
         "desc_gen_ms": "(c) Random-walk descriptors (G_q)",
         "match_ms": "(d) Descriptor matching (DbIndex)",
         "backend_stage_a_ms": "(e) Stage A back-end (RANSAC+GN)",
-        "total_cached_incremental_ms": "Total [incremental 1f blob + (b2) cached G_q]",
-        "total_recomputed_window_ms": "Total [full 30f recomputed (b1) G_q]",
+        "backend_stage_b_ms": "(f) Stage B back-end (RANSAC+pose_graph)",
+        "pose_graph_only_ms": "(f2) Stage B pose_graph_optimize only",
+        "total_cached_incremental_ms": "Total [Stage A, incremental 1f blob + (b2) cached G_q]",
+        "total_cached_stage_b_ms": "Total [Stage B, incremental 1f blob + (b2) cached G_q]",
+        "total_recomputed_window_ms": "Total [Stage A, full 30f recomputed (b1) G_q]",
     }
     md_lines = [
-        "# Baseline Single-Thread Timing (`reports/audit/timing_baseline.json`)\n",
-        f"- **CPU**: {payload['cpu_model']}\n",
+        f"# Single-Thread Timing (`{args.out_prefix}.json`)\n",
+        f"- **CPU**: {payload['cpu_model']} (`pin_cpu={args.pin_cpu}`)\n",
         f"- **Threads**: `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`\n",
-        f"- **Windows**: {len(warmup_j)} warm-up + {len(bench_j)} timed (`reports/audit/bench_windows.json`); `G_db` V={g_db.num_vertices}, E={g_db.num_edges}\n\n",
+        f"- **Windows**: {len(warmup_j)} warm-up + {len(bench_j)} timed (`bench_windows.json`); `G_db` V={g_db.num_vertices}, E={g_db.num_edges}\n\n",
         "| Stage & Variant | Mean (ms) | Std (ms) | Median (ms) | p95 (ms) |\n",
         "|---|---:|---:|---:|---:|\n",
     ]
@@ -374,7 +428,7 @@ def main() -> None:
         md_lines.append(
             f"| {labels[k]} | {s['mean']:.2f} | {s['std']:.2f} | {s['median']:.2f} | {s['p95']:.2f} |\n"
         )
-    out_md = out_dir / "timing_baseline.md"
+    out_md = out_dir / f"{args.out_prefix}.md"
     out_md.write_text("".join(md_lines), encoding="utf-8")
 
     print("".join(md_lines))
