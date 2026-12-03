@@ -13,7 +13,30 @@ Sec III-A: back-projection of labelled depth images.
 """
 from __future__ import annotations
 
+from functools import lru_cache
+
 import numpy as np
+
+
+@lru_cache(maxsize=16)
+def get_ray_grid(
+    height: int,
+    width: int,
+    f: float,
+    cx: float,
+    cy: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return cached normalised camera-ray grids ``(x_norm, y_norm, ray_len)``."""
+    u = np.arange(width, dtype=np.float32)
+    v = np.arange(height, dtype=np.float32)
+    uu, vv = np.meshgrid(u, v)
+    x_norm = (uu - cx) / f
+    y_norm = (vv - cy) / f
+    ray_len = np.sqrt(x_norm ** 2 + y_norm ** 2 + 1.0)
+    x_norm.setflags(write=False)
+    y_norm.setflags(write=False)
+    ray_len.setflags(write=False)
+    return x_norm, y_norm, ray_len
 
 
 def backproject(
@@ -46,31 +69,17 @@ def backproject(
         raise ValueError(f"depth_mode must be 'z' or 'range', got {depth_mode!r}")
 
     H, W = depth_m.shape
-    f = K[0, 0]
-    cx = K[0, 2]
-    cy = K[1, 2]
-
-    # Pixel grid (u, v) with u ∈ [0, W-1], v ∈ [0, H-1]
-    u = np.arange(W, dtype=np.float32)
-    v = np.arange(H, dtype=np.float32)
-    uu, vv = np.meshgrid(u, v)  # both (H, W)
-
-    # Normalised image coordinates
-    x_norm = (uu - cx) / f  # (H, W)
-    y_norm = (vv - cy) / f  # (H, W)
+    x_norm, y_norm, ray_len = get_ray_grid(H, W, float(K[0, 0]), float(K[0, 2]), float(K[1, 2]))
 
     if depth_mode == "z":
-        z = depth_m  # (H, W)
-        x = x_norm * z
-        y = y_norm * z
-    else:  # range
-        # r = sqrt(x² + y² + z²) = z * sqrt(x_norm² + y_norm² + 1)
-        ray_len = np.sqrt(x_norm ** 2 + y_norm ** 2 + 1.0)
+        z = depth_m
+    else:
         z = depth_m / ray_len
-        x = x_norm * z
-        y = y_norm * z
 
-    pts = np.stack([x, y, z], axis=-1)  # (H, W, 3)
+    pts = np.empty((H, W, 3), dtype=z.dtype)
+    np.multiply(x_norm, z, out=pts[..., 0])
+    np.multiply(y_norm, z, out=pts[..., 1])
+    pts[..., 2] = z
     return pts
 
 

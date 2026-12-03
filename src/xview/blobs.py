@@ -17,12 +17,13 @@ Sec. III-B: Semantic Graph Extraction.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Sequence
 
 import cv2
 import numpy as np
 
-from xview.geometry import backproject
+from xview.geometry import get_ray_grid
 
 
 @dataclass(frozen=True)
@@ -111,6 +112,28 @@ class Blob:
     area_px: int
 
 
+@lru_cache(maxsize=16)
+def _morph_kernel(ksize: int) -> np.ndarray:
+    """Return cached elliptical structuring element."""
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (ksize, ksize))
+    k.setflags(write=False)
+    return k
+
+
+def _fast_median_3(x: np.ndarray, y: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """Compute exact per-axis median of finite 1-D arrays ``x, y, z (K,)`` without NaN checks."""
+    n = z.shape[0]
+    if n == 1:
+        return np.array([float(x[0]), float(y[0]), float(z[0])], dtype=np.float64)
+    pts = np.vstack((x, y, z))  # (3, K)
+    mid = n // 2
+    if n & 1:
+        part = np.partition(pts, mid, axis=1)
+        return part[:, mid].astype(np.float64)
+    part = np.partition(pts, (mid - 1, mid), axis=1)
+    return (0.5 * (part[:, mid - 1].astype(np.float64) + part[:, mid].astype(np.float64)))
+
+
 def extract_blobs(
     class_id_img: np.ndarray,
     depth_m: np.ndarray,
@@ -145,42 +168,74 @@ def extract_blobs(
         raise ValueError(
             f"Shape mismatch: class_id_img {class_id_img.shape} vs depth_m {depth_m.shape}"
         )
+    if conv.depth_mode not in ("z", "range"):
+        raise ValueError(f"depth_mode must be 'z' or 'range', got {conv.depth_mode!r}")
 
-    valid_depth = np.isfinite(depth_m) & (depth_m > 0.0)
+    H, W = depth_m.shape
+    valid_depth = np.isfinite(depth_m)
+    valid_depth &= depth_m > 0.0
     if cfg.max_depth_m is not None:
-        valid_depth &= (depth_m <= cfg.max_depth_m)
+        valid_depth &= depth_m <= cfg.max_depth_m
 
-    # Back-project once for the entire image in standard camera frame
-    # (x right, y down, z forward), shape (H, W, 3)
-    pts_cam = backproject(depth_m, K, conv.depth_mode)
+    # Cached normalised ray grid avoids recomputing meshgrid/sqrt and full (H,W,3) allocations
+    x_norm, y_norm, ray_len = get_ray_grid(
+        H, W, float(K[0, 0]), float(K[0, 2]), float(K[1, 2]),
+    )
+    is_range = conv.depth_mode == "range"
 
-    ksize = int(cfg.morph_kernel_px)
-    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (ksize, ksize))
+    kernel = _morph_kernel(int(cfg.morph_kernel_px))
+    mask_buf = np.empty((H, W), dtype=np.uint8)
+    closed_buf = np.empty((H, W), dtype=np.uint8)
+    can_cv_cmp = class_id_img.dtype in (np.uint8, np.int32, np.float32, np.float64)
+
+    # Fast single-pass histogram on uint8 avoids scanning full image for absent classes
+    present_counts: np.ndarray | None = None
+    if class_id_img.dtype == np.uint8:
+        present_counts = np.bincount(class_id_img.ravel(), minlength=256)
 
     blobs: list[Blob] = []
+    min_px = cfg.min_blob_px
+    conn = cfg.connectivity
+
     for cid in cfg.kept_class_ids:
-        mask = (class_id_img == cid).astype(np.uint8)
-        if not np.any(mask):
+        if present_counts is not None and 0 <= cid < 256 and present_counts[cid] == 0:
             continue
 
-        # Morphological closing: dilate then erode
-        dilated = cv2.dilate(mask, kernel)
-        closed = cv2.erode(dilated, kernel)
+        if can_cv_cmp:
+            cv2.compare(class_id_img, int(cid), cv2.CMP_EQ, dst=mask_buf)
+        else:
+            np.equal(class_id_img, cid, out=mask_buf.view(bool))
+            if not np.any(mask_buf):
+                continue
+
+        # Morphological closing: dilate then erode via OpenCV C++
+        cv2.morphologyEx(mask_buf, cv2.MORPH_CLOSE, kernel, dst=closed_buf)
 
         num_labels, cc_map, stats, _ = cv2.connectedComponentsWithStats(
-            closed, connectivity=cfg.connectivity,
+            closed_buf, connectivity=conn,
         )
 
         for lbl in range(1, num_labels):
             area_px = int(stats[lbl, cv2.CC_STAT_AREA])
-            if area_px < cfg.min_blob_px:
+            if area_px < min_px:
                 continue
 
-            px_mask = (cc_map == lbl) & valid_depth
-            if not np.any(px_mask):
+            x0 = int(stats[lbl, cv2.CC_STAT_LEFT])
+            y0 = int(stats[lbl, cv2.CC_STAT_TOP])
+            bw = int(stats[lbl, cv2.CC_STAT_WIDTH])
+            bh = int(stats[lbl, cv2.CC_STAT_HEIGHT])
+            y1 = y0 + bh
+            x1 = x0 + bw
+
+            px_roi = (cc_map[y0:y1, x0:x1] == lbl) & valid_depth[y0:y1, x0:x1]
+            if not np.any(px_roi):
                 continue
 
-            centre_cam = np.median(pts_cam[px_mask], axis=0).astype(np.float64)
+            d_vals = depth_m[y0:y1, x0:x1][px_roi]
+            z_vals = (d_vals / ray_len[y0:y1, x0:x1][px_roi]).astype(np.float32) if is_range else d_vals
+            x_vals = (x_norm[y0:y1, x0:x1][px_roi] * z_vals).astype(np.float32)
+            y_vals = (y_norm[y0:y1, x0:x1][px_roi] * z_vals).astype(np.float32)
+            centre_cam = _fast_median_3(x_vals, y_vals, z_vals)
             blobs.append(
                 Blob(
                     class_id=int(cid),
