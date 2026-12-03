@@ -51,7 +51,7 @@ _CLASS_COLOURS: list[str] = [
     "#2ca02c",  # Vegetation
     "#ff7f0e",  # Pole
     "#d62728",  # Car
-    "#e377c2",  # Traffic-light
+    "#e377c2",  # Traffic-sign
 ]
 
 

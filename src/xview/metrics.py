@@ -5,6 +5,7 @@ Implements:
   * ``loc_error(T_est, T_gt)`` – Euclidean translation error in metres
   * ``is_correct(errors, t_L)`` – boolean mask ``errors <= t_L``
   * ``pr_curve(errors, s, t_c_grid, t_L)`` – precision/recall across residual thresholds ``t_c``
+  * ``pr_curve_inliers(errors, n_inliers, s, tau_grid, t_L)`` – precision/recall across min-inlier thresholds ``tau``
   * ``success_curve(errors, accepted, d_grid)`` – success rate across distance thresholds ``d``
   * ``precision_at_recall(precision, recall, levels)`` – interpolated precision at target recall levels
   * ``export_results_csv(rows, out_path)`` – per-query CSV writer
@@ -155,6 +156,63 @@ def pr_curve(
         tp = int((accepted & correct_mask).sum())
         precision[idx] = (tp / float(n_acc)) if n_acc > 0 else 1.0
         recall[idx] = (tp / float(N)) if N > 0 else 0.0
+
+    return precision, recall, grid
+
+
+def pr_curve_inliers(
+    errors: np.ndarray | Sequence[float],
+    n_inliers: np.ndarray | Sequence[int],
+    s: np.ndarray | Sequence[float],
+    tau_grid: np.ndarray | Sequence[int],
+    t_L: float = 20.0,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Compute precision-recall curve across minimum inlier-count thresholds ``tau``.
+
+    A query is accepted at threshold ``tau`` iff
+    ``np.isfinite(s) & (n_inliers >= tau)``.  Positives are queries whose true
+    localisation error satisfies ``errors <= t_L`` (``p_total = TP + FN``):
+      * ``precision = TP / n_accepted`` (``1.0`` when ``n_accepted == 0``)
+      * ``recall    = TP / (TP + FN)`` (``0.0`` when ``TP + FN == 0``)
+
+    Parameters
+    ----------
+    errors : array-like, shape (N,)
+        Translation errors in metres.
+    n_inliers : array-like, shape (N,), dtype int
+        Geometric consensus inlier counts per query.
+    s : array-like, shape (N,)
+        Back-end RMS residuals in metres (``inf`` if rejected).
+    tau_grid : array-like, shape (G,), dtype int
+        Minimum inlier-count acceptance thresholds ``tau``.
+    t_L : float
+        Localization error threshold (metres) defining a positive query.
+
+    Returns
+    -------
+    precision : np.ndarray, shape (G,), dtype float64
+    recall : np.ndarray, shape (G,), dtype float64
+    thresholds : np.ndarray, shape (G,), dtype int64
+
+    Paper reference: Sec. IV-C (precision-recall evaluation).
+    """
+    err_arr = np.asarray(errors, dtype=np.float64)
+    inl_arr = np.asarray(n_inliers, dtype=np.int64)
+    s_arr = np.asarray(s, dtype=np.float64)
+    grid = np.asarray(tau_grid, dtype=np.int64)
+
+    precision = np.empty(len(grid), dtype=np.float64)
+    recall = np.empty(len(grid), dtype=np.float64)
+    correct_mask = is_correct(err_arr, t_L)
+    p_total = int(correct_mask.sum())
+    valid_pose = np.isfinite(s_arr)
+
+    for idx, tau in enumerate(grid):
+        accepted = valid_pose & (inl_arr >= int(tau))
+        n_acc = int(accepted.sum())
+        tp = int((accepted & correct_mask).sum())
+        precision[idx] = (tp / float(n_acc)) if n_acc > 0 else 1.0
+        recall[idx] = (tp / float(p_total)) if p_total > 0 else 0.0
 
     return precision, recall, grid
 

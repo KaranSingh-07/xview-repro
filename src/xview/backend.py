@@ -333,8 +333,9 @@ def refine_gauss_newton(
 
     Minimises ``sum_{i in inliers} ||R @ p_q[i] + t - p_db[i]||^2`` with an
     axis-angle local parametrisation ``R <- R @ exp([dtheta]_x)``,
-    ``t <- t + dt``.  Initialised with rotation from ``T_init`` and
-    translation equal to the mean of matched inlier DB vertex positions.
+    ``t <- t + dt``.  Initialised with rotation and translation from ``T_init``
+    (the reflection-safe Umeyama RANSAC refit) so iteration 0 begins at the
+    consensus minimum.
 
     Parameters
     ----------
@@ -369,13 +370,13 @@ def refine_gauss_newton(
     P_db = np.asarray(db_pos, dtype=np.float64)[db_idx[mask]] # (K, 3)
     K_pts = P_q.shape[0]
 
-    # Rotation from RANSAC fit; initial translation = mean of matched db positions
+    # Rotation and translation from Umeyama RANSAC refit
     R = np.asarray(T_init[:3, :3], dtype=np.float64).copy()
     # Re-project R onto SO(3) to guarantee det = +1
     U, _, Vt = np.linalg.svd(R)
     d = 1.0 if np.linalg.det(U @ Vt) >= 0.0 else -1.0
     R = U @ np.diag([1.0, 1.0, d]) @ Vt
-    t = np.mean(P_db, axis=0).copy()
+    t = np.asarray(T_init[:3, 3], dtype=np.float64).copy()
 
     def _cost_and_res(R_cur: np.ndarray, t_cur: np.ndarray) -> tuple[float, np.ndarray]:
         r = (R_cur @ P_q.T).T + t_cur[None, :] - P_db  # (K, 3)

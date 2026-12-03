@@ -39,7 +39,7 @@ SYNTHIA_CLASS_IDS: dict[int, str] = {
 }
 
 #: The 8 classes kept by X-View (Table I).  Order defines the 0-based index.
-KEPT_CLASS_IDS: list[int] = [2, 3, 4, 5, 6, 7, 8, 15]
+KEPT_CLASS_IDS: list[int] = [2, 3, 4, 5, 6, 7, 8, 9]
 
 #: Mapping original SYNTHIA ID → 0-based kept index; unmapped → 255.
 CLASS_MAP: np.ndarray = np.full(256, 255, dtype=np.uint8)

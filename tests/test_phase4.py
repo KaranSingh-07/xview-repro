@@ -34,6 +34,7 @@ from xview.metrics import (
     is_correct,
     loc_error,
     pr_curve,
+    pr_curve_inliers,
     precision_at_recall,
     success_curve,
 )
@@ -151,6 +152,21 @@ class TestStageABackend:
         T_gn, s_gn = refine_gauss_newton(q_pos, db_pos, pairs, inlier_mask, T_ransac, cfg)
         assert loc_error(T_gn, T_true) < 0.1
         assert s_gn < 0.25
+
+    def test_gn_starts_at_umeyama_translation_for_offset_query(self) -> None:
+        """refine_gauss_newton initialises t = T_init[:3, 3] so offset queries do not spike."""
+        rng = np.random.default_rng(99)
+        q_pos = rng.uniform(-5.0, 5.0, size=(12, 3)) + np.array([150.0, -40.0, 220.0])
+        T_true = _make_se3([0.0, 1.0, 0.0], np.deg2rad(25.0), [10.0, 2.0, -30.0])
+        db_pos = transform_points(T_true, q_pos)
+        pairs = (np.arange(12), np.arange(12))
+        mask = np.ones(12, dtype=bool)
+        T_umeyama = fit_rigid_umeyama(q_pos, db_pos)
+
+        cfg0 = BackendConfig(gn_max_iters=0)
+        T_gn0, s_gn0 = refine_gauss_newton(q_pos, db_pos, pairs, mask, T_umeyama, cfg0)
+        assert loc_error(T_gn0, T_true) < 1e-10
+        assert s_gn0 < 1e-10
 
     def test_umeyama_prevents_reflection(self) -> None:
         """Even on mirrored inputs, fit_rigid_umeyama returns a proper rotation det=+1."""
@@ -311,6 +327,14 @@ class TestMetrics:
         assert len(read_rows) == 1
         assert read_rows[0]["j"] == "29"
         assert float(read_rows[0]["error_m"]) == pytest.approx(1.0)
+
+        # Verify pr_curve_inliers: recall = TP / (TP + FN) over positives (errors <= 20 m)
+        n_inl = np.array([10, 5, 8, 12], dtype=np.int64)
+        # Positives: idx 0, 1, 3 -> p_total=3 (idx 3 has inf residual -> rejected)
+        prec_i, rec_i, t_i = pr_curve_inliers(errors, n_inl, s, [15, 10, 8, 5], t_L=20.0)
+        np.testing.assert_array_equal(t_i, [15, 10, 8, 5])
+        np.testing.assert_allclose(prec_i, [1.0, 1.0, 0.5, 2.0 / 3.0])
+        np.testing.assert_allclose(rec_i, [0.0, 1.0 / 3.0, 1.0 / 3.0, 2.0 / 3.0])
 
 
 # ===================================================================

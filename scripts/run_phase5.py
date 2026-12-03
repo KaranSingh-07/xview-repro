@@ -7,10 +7,11 @@ Modes (run all by default, or select individually):
   * ``--stage timing``  : Table I timing benchmark under OMP_NUM_THREADS=1 + CPU model
   * ``--stage ablations``: Config-driven ablations for Fig. 6a, 6b, 6c, 6e
   * ``--stage sanity``  : 3 random queries run step-by-step printing all array shapes
+  * ``--stage stage_b_compare``: Stage B (pose-graph) comparison on seed 0 at stride 2
 
 Usage
 -----
-    python -u scripts/run_phase5.py [--stage all|full|timing|ablations|sanity]
+    python -u scripts/run_phase5.py [--stage all|full|timing|ablations|sanity|stage_b_compare]
 """
 from __future__ import annotations
 
@@ -33,6 +34,7 @@ sys.path.insert(0, str(_REPO / "src"))
 
 from xview.backend import (  # noqa: E402
     BackendConfig,
+    localize_query_stage_b,
     ransac_rigid,
     refine_gauss_newton,
 )
@@ -42,7 +44,14 @@ from xview.descriptors import DescriptorConfig, encode_rows, random_walk_descrip
 from xview.geometry import backproject, make_convention_matrix  # noqa: E402
 from xview.graph import GraphConfig, build_db_graph, build_query_graph  # noqa: E402
 from xview.matching import DbIndex, MatchingConfig, match  # noqa: E402
-from xview.metrics import export_results_csv, loc_error, pr_curve, precision_at_recall, success_curve  # noqa: E402
+from xview.metrics import (  # noqa: E402
+    export_results_csv,
+    loc_error,
+    pr_curve,
+    pr_curve_inliers,
+    precision_at_recall,
+    success_curve,
+)
 from xview.pipeline import SequenceCache, build_sequence_cache, run_evaluation  # noqa: E402
 
 
@@ -526,6 +535,155 @@ def run_sanity_review(
     print(f"Saved {out_txt}")
 
 
+def _summarize_stage_metrics(
+    err: np.ndarray,
+    s_vals: np.ndarray,
+    n_inl: np.ndarray,
+    d_grid: list[float],
+    t_L: float,
+    recall_lvls: list[float],
+) -> dict[str, Any]:
+    """Compute Acc@20m, Success@d, and ``n_inliers`` / ``s`` PR stats (positive: error <= t_L)."""
+    acc = np.isfinite(s_vals)
+    pos = err <= t_L
+    succ = success_curve(err, acc, d_grid)
+
+    max_inl = int(np.max(n_inl[acc])) if np.any(acc) else 3
+    tau_grid = np.arange(max_inl, 2, -1, dtype=np.int64)
+    p_i, r_i, _ = pr_curve_inliers(err, n_inl, s_vals, tau_grid, t_L=t_L)
+    pr_i_lvls = precision_at_recall(p_i, r_i, recall_lvls)
+    auc_i = float(np.trapezoid(
+        np.concatenate([[p_i[0]], p_i]) if len(r_i) and r_i[0] > 0.0 else p_i,
+        np.concatenate([[0.0], r_i]) if len(r_i) and r_i[0] > 0.0 else r_i,
+    )) if len(r_i) else 0.0
+
+    # Dense s-based PR using same recall = TP / (TP + FN)
+    p_total = int(pos.sum())
+    s_thresh = np.unique(s_vals[acc])
+    s_thresh.sort()
+    p_s = np.empty(len(s_thresh), dtype=np.float64)
+    r_s = np.empty(len(s_thresh), dtype=np.float64)
+    for k, tc in enumerate(s_thresh):
+        a = acc & (s_vals <= tc)
+        n_a = int(a.sum())
+        tp = int((a & pos).sum())
+        p_s[k] = (tp / float(n_a)) if n_a > 0 else 1.0
+        r_s[k] = (tp / float(p_total)) if p_total > 0 else 0.0
+    pr_s_lvls = precision_at_recall(p_s, r_s, recall_lvls)
+    auc_s = float(np.trapezoid(
+        np.concatenate([[p_s[0]], p_s]) if len(r_s) and r_s[0] > 0.0 else p_s,
+        np.concatenate([[0.0], r_s]) if len(r_s) and r_s[0] > 0.0 else r_s,
+    )) if len(r_s) else 0.0
+
+    return {
+        "n_queries": int(len(err)),
+        "accepted_fraction": float(np.mean(acc)),
+        "acc20_all": float(np.mean(pos)),
+        "acc20_accepted": float(np.mean(pos[acc])) if np.any(acc) else 0.0,
+        "median_error_m": float(np.median(err)),
+        "success_at_d": {float(d): float(v) for d, v in zip(d_grid, succ.tolist())},
+        "inlier_pr_auc": auc_i,
+        "inlier_precision_at_recall": {
+            float(r): (float(v) if np.isfinite(v) else None)
+            for r, v in zip(recall_lvls, pr_i_lvls.tolist())
+        },
+        "s_pr_auc": auc_s,
+        "s_precision_at_recall": {
+            float(r): (float(v) if np.isfinite(v) else None)
+            for r, v in zip(recall_lvls, pr_s_lvls.tolist())
+        },
+    }
+
+
+def run_stage_b_compare(
+    seq_f: SynthiaSeq,
+    seq_b: SynthiaSeq,
+    cfg: dict,
+    conv: ConventionConfig,
+    cache: SequenceCache,
+    report_dir: Path,
+) -> dict[str, Any]:
+    """Run Stage B (pose-graph) on seed 0 at stride 2 and compare against Stage A."""
+    seed = int(cfg["evaluation"]["full_run_seeds"][0])
+    stride = int(cfg["ablations"]["stride"])
+    t_L = float(cfg["evaluation"]["loc_thresh_m"])
+    d_grid = [float(d) for d in cfg["evaluation"]["success_grid_m"]]
+    recall_lvls = sorted(set(float(r) for r in cfg["evaluation"]["recall_levels"] + [0.2, 0.3, 0.4, 0.5]))
+
+    run_cfg = copy.deepcopy(cfg)
+    run_cfg["descriptors"]["seed"] = seed
+    run_cfg["pipeline"]["seed"] = seed
+    run_cfg["graph"]["query_window_stride"] = stride
+    run_cfg["backend"]["mode"] = "stage_b"
+    run_cfg["evaluation"]["distance_thresholds_m"] = d_grid
+
+    print(f"\n=== Stage B comparison (seed={seed}, stride={stride}, kept_ids={run_cfg['classes']['kept_ids']}) ===")
+    results_b, summary_b = run_evaluation(
+        seq_f,
+        seq_b,
+        run_cfg,
+        conv,
+        backend_fn=localize_query_stage_b,
+        seq_cache=cache,
+        measure_blob_time=False,
+    )
+    csv_b = report_dir / "stage_b_seed0_stride2.csv"
+    export_results_csv(results_b, csv_b)
+
+    err_b = np.array([r.error_m for r in results_b], dtype=np.float64)
+    s_b = np.array([r.s for r in results_b], dtype=np.float64)
+    inl_b = np.array([r.n_inliers for r in results_b], dtype=np.int64)
+    j_b = [r.j for r in results_b]
+
+    stage_b_stats = _summarize_stage_metrics(err_b, s_b, inl_b, d_grid, t_L, recall_lvls)
+    stage_b_stats.update({
+        "db_vertices": int(summary_b["db_vertices"]),
+        "db_edges": int(summary_b["db_edges"]),
+        "mean_t_graph_ms": float(summary_b["mean_t_graph_ms"]),
+        "mean_t_desc_ms": float(summary_b["mean_t_desc_ms"]),
+        "mean_t_match_ms": float(summary_b["mean_t_match_ms"]),
+        "mean_t_backend_ms": float(summary_b["mean_t_backend_ms"]),
+        "mean_t_total_ms": float(summary_b["mean_t_total_ms"]),
+    })
+
+    out_summary: dict[str, Any] = {
+        "seed": seed,
+        "stride": stride,
+        "t_L_m": t_L,
+        "kept_ids": [int(x) for x in run_cfg["classes"]["kept_ids"]],
+        "stage_b": stage_b_stats,
+    }
+
+    # Align Stage A baseline from reports/full_seed_0.csv at exact matching stride-2 windows
+    csv_a = report_dir / f"full_seed_{seed}.csv"
+    if csv_a.is_file():
+        with open(csv_a, "r", newline="") as fh:
+            all_rows_a = list(csv.DictReader(fh))
+        j_set = set(j_b)
+        rows_a = [r for r in all_rows_a if int(r["j"]) in j_set]
+        err_a = np.array([float(r["error_m"]) for r in rows_a], dtype=np.float64)
+        s_a = np.array([float(r["s"]) for r in rows_a], dtype=np.float64)
+        inl_a = np.array([int(r["n_inliers"]) for r in rows_a], dtype=np.int64)
+        stage_a_stats = _summarize_stage_metrics(err_a, s_a, inl_a, d_grid, t_L, recall_lvls)
+        stage_a_stats["mean_t_backend_ms"] = float(np.mean([float(r["t_backend_ms"]) for r in rows_a]))
+        stage_a_stats["mean_t_total_ms"] = float(np.mean([float(r["t_total_ms"]) for r in rows_a]))
+        stage_a_stats["note"] = "Baseline sliced from reports/full_seed_0.csv (pre-fix kept_ids=[2..8,15], GN t=mean(P_db))"
+        out_summary["stage_a_seed0_stride2_baseline"] = stage_a_stats
+
+    out_yaml = report_dir / "stage_b_summary.yaml"
+    with open(out_yaml, "w") as fh:
+        yaml.dump(out_summary, fh, sort_keys=False)
+
+    print(
+        f"  Stage B: N={stage_b_stats['n_queries']}, V_db={stage_b_stats['db_vertices']}, "
+        f"Acc@20m={100*stage_b_stats['acc20_all']:.2f}%, median={stage_b_stats['median_error_m']:.2f}m, "
+        f"inlier PR AUC={stage_b_stats['inlier_pr_auc']:.4f}, "
+        f"backend={stage_b_stats['mean_t_backend_ms']:.1f}ms, total={stage_b_stats['mean_t_total_ms']:.1f}ms"
+    )
+    print(f"Saved {csv_b} and {out_yaml}")
+    return out_summary
+
+
 def main() -> None:
     """Orchestrate Phase 5 experiments."""
     parser = argparse.ArgumentParser(description="Run Phase 5 X-View experiments")
@@ -533,7 +691,7 @@ def main() -> None:
         "--stage",
         type=str,
         default="all",
-        choices=["all", "full", "timing", "ablations", "sanity"],
+        choices=["all", "full", "timing", "ablations", "sanity", "stage_b_compare"],
     )
     parser.add_argument(
         "--root",
@@ -577,6 +735,8 @@ def main() -> None:
         run_ablations(seq_f, seq_b, cfg, conv, cache, report_dir)
     if args.stage in ("all", "sanity"):
         run_sanity_review(seq_f, seq_b, cfg, conv, cache, report_dir)
+    if args.stage == "stage_b_compare":
+        run_stage_b_compare(seq_f, seq_b, cfg, conv, cache, report_dir)
 
 
 if __name__ == "__main__":

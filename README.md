@@ -11,8 +11,9 @@ Clean-room Python reproduction of **X-View: Graph-Based Semantic Multi-View Loca
 - `src/xview/` — Core library (`dataset.py`, `geometry.py`, `blobs.py`, `graph.py`, `descriptors.py`, `matching.py`, `backend.py`, `metrics.py`, `pipeline.py`).
 - `scripts/` — Data checks (`check_data.py`, `discover_conventions.py`), visualisations (`viz_graph.py`, `diagnose_matching.py`, `make_figs.py`), and evaluation runners (`run_eval.py`, `run_phase5.py`).
 - `tests/` — Unit tests across Phases 1–5 (`pytest`).
-- `docs/assumptions.md` & `docs/deviations.md` — Tracked open choices (**A1–A17**) and deliberate departures (**D1–D3**).
-- `reports/` — Generated CSVs, summaries, diagnostic PNGs, and `results_vs_paper.md`.
+- `docs/assumptions.md` & `docs/deviations.md` — Tracked open choices (**A1–A17**) and deliberate departures (**D1–D4**).
+- `reports/` — Generated CSVs, summaries, diagnostic PNGs, Stage B comparison (`stage_b_summary.yaml`), and `results_vs_paper.md`.
+- `audit/` — Read-only verification bundle (`AUDIT_BUNDLE.md`, `05_metrics.md`, `audit_metrics.py`, diagnostic plots) for pre-fix Stage A CSVs.
 
 ---
 
@@ -58,9 +59,10 @@ Place `SYNTHIA-SEQS-04-SUMMER` under `data/synthia/SYNTHIA-SEQS-04-SUMMER/` (ign
    python scripts/run_eval.py --backend stage_a --out reports/eval_stage_a.csv
    ```
 
-6. **Phase 5 — Full 5-seed evaluation, `OMP_NUM_THREADS=1` timing, ablations, sanity review, and figures**:
+6. **Phase 5 — Full 5-seed evaluation, `OMP_NUM_THREADS=1` timing, ablations, sanity review, Stage B comparison, and figures**:
    ```bash
    python -u scripts/run_phase5.py --stage all
+   python -u scripts/run_phase5.py --stage stage_b_compare
    python scripts/make_figs.py
    ```
 

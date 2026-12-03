@@ -17,9 +17,9 @@ dataset:
 # X-View Table I: 8 kept classes after merging.
 # Original SYNTHIA IDs -> X-View class index (0-based).
 classes:
-  kept_ids: [2, 3, 4, 5, 6, 7, 8, 15]  # Building, Road, Sidewalk, Fence, Vegetation, Pole, Car, Traffic-light
-  names: ["Building", "Road", "Sidewalk", "Fence", "Vegetation", "Pole", "Car", "Traffic-light"]
-  void_ids: [0, 1, 9, 10, 11, 12]      # Void, Sky, Traffic-sign, Pedestrian, Bicycle, Lane-marking
+  kept_ids: [2, 3, 4, 5, 6, 7, 8, 9]  # Building, Road, Sidewalk, Fence, Vegetation, Pole, Car, Traffic-sign
+  names: ["Building", "Road", "Sidewalk", "Fence", "Vegetation", "Pole", "Car", "Traffic-sign"]
+  void_ids: [0, 1, 10, 11, 12, 15]     # Void, Sky, Pedestrian, Bicycle, Lane-marking, Traffic-light
   # Mapping: original_id -> 0-based kept index; unmapped -> 255 (void)
 
 # --- Depth ---

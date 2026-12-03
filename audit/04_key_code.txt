@@ -1,0 +1,1204 @@
+===== src/xview/matching.py:45-306 =====
+45: class DbIndex:
+46:     """Inverted index mapping encoded descriptor rows to ``(db_vertex, count)``.
+47: 
+48:     Attributes
+49:     ----------
+50:     num_db_vertices : int
+51:         Number of vertices in the database graph.
+52:     encode_base : int
+53:         Radix used to encode rows (must match query encoding).
+54:     """
+55: 
+56:     def __init__(
+57:         self,
+58:         postings: dict[int, list[tuple[int, int]]],
+59:         num_db_vertices: int,
+60:         encode_base: int = 128,
+61:     ) -> None:
+62:         self._postings = postings
+63:         self.num_db_vertices = num_db_vertices
+64:         self.encode_base = encode_base
+65: 
+66:     @classmethod
+67:     def build(cls, db_desc: np.ndarray, encode_base: int = 128) -> DbIndex:
+68:         """Build an inverted index once from database descriptors ``db_desc``.
+69: 
+70:         Parameters
+71:         ----------
+72:         db_desc : np.ndarray, shape (N_db, n, m), dtype int8
+73:             Database random-walk descriptors (padded rows have ``-1``).
+74:         encode_base : int
+75:             Positional radix for ``encode_rows`` (default ``128``).
+76: 
+77:         Returns
+78:         -------
+79:         DbIndex
+80: 
+81:         Paper reference: Sec. III-D (database descriptor indexing).
+82:         """
+83:         codes = encode_rows(db_desc, base=encode_base)  # (N_db, n)
+84:         N_db = codes.shape[0]
+85:         postings: dict[int, list[tuple[int, int]]] = defaultdict(list)
+86: 
+87:         for db_v in range(N_db):
+88:             row_codes = codes[db_v]
+89:             valid = row_codes[row_codes >= 0]
+90:             if valid.size == 0:
+91:                 continue
+92:             uniq_codes, counts = np.unique(valid, return_counts=True)
+93:             for code, cnt in zip(uniq_codes.tolist(), counts.tolist()):
+94:                 postings[code].append((db_v, cnt))
+95: 
+96:         return cls(
+97:             postings=dict(postings),
+98:             num_db_vertices=N_db,
+99:             encode_base=encode_base,
+100:         )
+101: 
+102:     def lookup(self, code: int) -> list[tuple[int, int]]:
+103:         """Return ``[(db_vertex, count), ...]`` for one encoded walk row."""
+104:         return self._postings.get(code, [])
+105: 
+106:     @property
+107:     def num_unique_codes(self) -> int:
+108:         """Number of distinct encoded walk rows stored in the index."""
+109:         return len(self._postings)
+110: 
+111: 
+112: def match(
+113:     query_desc: np.ndarray,
+114:     index: DbIndex,
+115:     db_class_ids: np.ndarray,
+116:     k: int,
+117: ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+118:     """Match query vertex descriptors against ``DbIndex``.
+119: 
+120:     For each query vertex ``q``, matches only DB vertices with the **same**
+121:     seed class (``db_class_ids[d] == query_seed_class[q]``).  Score is in
+122:     ``[0, 1]``::
+123: 
+124:         score(q, d) = identical_rows(q, d) / num_valid_query_rows(q)
+125: 
+126:     where ``identical_rows`` is the multiset intersection
+127:     ``sum_code min(count_q(code), count_db(code))``.  Returns up to ``k``
+128:     top-scoring matches (with ``score > 0``) per query vertex, ordered by
+129:     ``q_idx`` ascending, then ``(-score, db_idx)``.
+130: 
+131:     Parameters
+132:     ----------
+133:     query_desc : np.ndarray, shape (N_q, n, m), dtype int8
+134:         Query random-walk descriptors.
+135:     index : DbIndex
+136:         Prebuilt database inverted index.
+137:     db_class_ids : np.ndarray, shape (N_db,), dtype int
+138:         Semantic class ID for each database vertex.
+139:     k : int
+140:         Maximum matches to keep per query vertex (``k >= 1``).
+141: 
+142:     Returns
+143:     -------
+144:     q_idx : np.ndarray, shape (M,), dtype int64
+145:         Matched query vertex indices.
+146:     db_idx : np.ndarray, shape (M,), dtype int64
+147:         Matched database vertex indices.
+148:     score : np.ndarray, shape (M,), dtype float64
+149:         Similarity scores in ``(0, 1]``.
+150: 
+151:     Paper reference: Sec. III-D (descriptor matching).
+152:     """
+153:     if k <= 0:
+154:         raise ValueError(f"k must be positive, got {k}")
+155: 
+156:     N_q = query_desc.shape[0]
+157:     if N_q == 0 or index.num_db_vertices == 0:
+158:         return (
+159:             np.empty(0, dtype=np.int64),
+160:             np.empty(0, dtype=np.int64),
+161:             np.empty(0, dtype=np.float64),
+162:         )
+163: 
+164:     q_codes = encode_rows(query_desc, base=index.encode_base)  # (N_q, n)
+165:     db_cls = np.asarray(db_class_ids, dtype=np.int64)
+166: 
+167:     out_q: list[int] = []
+168:     out_db: list[int] = []
+169:     out_s: list[float] = []
+170: 
+171:     for q in range(N_q):
+172:         row_codes = q_codes[q]
+173:         valid = row_codes[row_codes >= 0]
+174:         n_valid_q = int(valid.size)
+175:         if n_valid_q == 0:
+176:             continue
+177: 
+178:         q_seed_cls = int(query_desc[q, 0, 0])
+179:         uniq_codes, q_counts = np.unique(valid, return_counts=True)
+180: 
+181:         # Accumulate multiset intersection counts per candidate DB vertex
+182:         shared_counts: dict[int, int] = defaultdict(int)
+183:         for code, cnt_q in zip(uniq_codes.tolist(), q_counts.tolist()):
+184:             for db_v, cnt_db in index.lookup(code):
+185:                 if int(db_cls[db_v]) == q_seed_cls:
+186:                     shared_counts[db_v] += min(cnt_q, cnt_db)
+187: 
+188:         if not shared_counts:
+189:             continue
+190: 
+191:         # Sort by (-shared, db_v) for deterministic tie-breaking
+192:         ranked = sorted(shared_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:k]
+193:         for db_v, shared in ranked:
+194:             out_q.append(q)
+195:             out_db.append(db_v)
+196:             out_s.append(shared / float(n_valid_q))
+197: 
+198:     return (
+199:         np.asarray(out_q, dtype=np.int64),
+200:         np.asarray(out_db, dtype=np.int64),
+201:         np.asarray(out_s, dtype=np.float64),
+202:     )
+203: 
+204: 
+205: def brute_force_match(
+206:     query_desc: np.ndarray,
+207:     db_desc: np.ndarray,
+208:     db_class_ids: np.ndarray,
+209:     k: int,
+210:     encode_base: int = 128,
+211: ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+212:     """Reference brute-force matcher with identical semantics and output to ``match``.
+213: 
+214:     Directly compares every query vertex's valid walk multiset against every
+215:     same-class database vertex's valid walk multiset without an inverted index.
+216: 
+217:     Parameters
+218:     ----------
+219:     query_desc : np.ndarray, shape (N_q, n_q, m), dtype int8
+220:         Query random-walk descriptors.
+221:     db_desc : np.ndarray, shape (N_db, n_db, m), dtype int8
+222:         Database random-walk descriptors.
+223:     db_class_ids : np.ndarray, shape (N_db,), dtype int
+224:         Semantic class ID for each database vertex.
+225:     k : int
+226:         Maximum matches to keep per query vertex (``k >= 1``).
+227:     encode_base : int
+228:         Positional radix for ``encode_rows`` (default ``128``).
+229: 
+230:     Returns
+231:     -------
+232:     q_idx : np.ndarray, shape (M,), dtype int64
+233:     db_idx : np.ndarray, shape (M,), dtype int64
+234:     score : np.ndarray, shape (M,), dtype float64
+235: 
+236:     Paper reference: Sec. III-D (reference verification for ``match``).
+237:     """
+238:     if k <= 0:
+239:         raise ValueError(f"k must be positive, got {k}")
+240: 
+241:     N_q = query_desc.shape[0]
+242:     N_db = db_desc.shape[0]
+243:     if N_q == 0 or N_db == 0:
+244:         return (
+245:             np.empty(0, dtype=np.int64),
+246:             np.empty(0, dtype=np.int64),
+247:             np.empty(0, dtype=np.float64),
+248:         )
+249: 
+250:     q_codes = encode_rows(query_desc, base=encode_base)
+251:     db_codes = encode_rows(db_desc, base=encode_base)
+252:     db_cls = np.asarray(db_class_ids, dtype=np.int64)
+253: 
+254:     # Precompute DB multisets
+255:     db_multisets: list[dict[int, int]] = []
+256:     for d in range(N_db):
+257:         valid_d = db_codes[d][db_codes[d] >= 0]
+258:         if valid_d.size == 0:
+259:             db_multisets.append({})
+260:         else:
+261:             u, c = np.unique(valid_d, return_counts=True)
+262:             db_multisets.append(dict(zip(u.tolist(), c.tolist())))
+263: 
+264:     out_q: list[int] = []
+265:     out_db: list[int] = []
+266:     out_s: list[float] = []
+267: 
+268:     for q in range(N_q):
+269:         valid_q = q_codes[q][q_codes[q] >= 0]
+270:         n_valid_q = int(valid_q.size)
+271:         if n_valid_q == 0:
+272:             continue
+273: 
+274:         q_seed_cls = int(query_desc[q, 0, 0])
+275:         u_q, c_q = np.unique(valid_q, return_counts=True)
+276:         q_ms = list(zip(u_q.tolist(), c_q.tolist()))
+277: 
+278:         candidates: list[tuple[int, int]] = []
+279:         for d in range(N_db):
+280:             if int(db_cls[d]) != q_seed_cls:
+281:                 continue
+282:             d_ms = db_multisets[d]
+283:             if not d_ms:
+284:                 continue
+285:             shared = 0
+286:             for code, cnt_q in q_ms:
+287:                 cnt_db = d_ms.get(code, 0)
+288:                 if cnt_db > 0:
+289:                     shared += min(cnt_q, cnt_db)
+290:             if shared > 0:
+291:                 candidates.append((d, shared))
+292: 
+293:         if not candidates:
+294:             continue
+295: 
+296:         ranked = sorted(candidates, key=lambda kv: (-kv[1], kv[0]))[:k]
+297:         for db_v, shared in ranked:
+298:             out_q.append(q)
+299:             out_db.append(db_v)
+300:             out_s.append(shared / float(n_valid_q))
+301: 
+302:     return (
+303:         np.asarray(out_q, dtype=np.int64),
+304:         np.asarray(out_db, dtype=np.int64),
+305:         np.asarray(out_s, dtype=np.float64),
+306:     )
+
+===== src/xview/descriptors.py:81-303 =====
+81: def _sample_single_walk(
+82:     start: int,
+83:     m: int,
+84:     neighbors: list[list[int]],
+85:     rng: np.random.Generator,
+86:     no_backtrack: bool,
+87: ) -> tuple[int, ...] | None:
+88:     """Sample one random walk of ``m`` vertices starting at ``start``.
+89: 
+90:     Parameters
+91:     ----------
+92:     start : int
+93:         Seed vertex ID.
+94:     m : int
+95:         Walk length (number of vertices in the returned tuple).
+96:     neighbors : list[list[int]]
+97:         Sorted adjacency lists for all vertices.
+98:     rng : np.random.Generator
+99:         Explicit random number generator.
+100:     no_backtrack : bool
+101:         Forbid returning immediately to the previous vertex unless it is
+102:         the only neighbour.
+103: 
+104:     Returns
+105:     -------
+106:     tuple[int, ...] | None
+107:         Tuple of ``m`` vertex IDs, or ``None`` if ``start`` is isolated and
+108:         ``m > 1``.
+109:     """
+110:     path = [start]
+111:     prev = -1
+112:     cur = start
+113: 
+114:     for _ in range(1, m):
+115:         nbrs = neighbors[cur]
+116:         deg = len(nbrs)
+117:         if deg == 0:
+118:             return None
+119: 
+120:         if not no_backtrack or prev == -1 or deg == 1:
+121:             candidates = nbrs
+122:         else:
+123:             candidates = [u for u in nbrs if u != prev]
+124: 
+125:         nxt = candidates[int(rng.integers(len(candidates)))]
+126:         path.append(nxt)
+127:         prev = cur
+128:         cur = nxt
+129: 
+130:     return tuple(path)
+131: 
+132: 
+133: def random_walk_descriptors(
+134:     graph: SemanticGraph,
+135:     n: int,
+136:     m: int,
+137:     rng: np.random.Generator,
+138:     no_backtrack: bool = True,
+139:     exclude_dup: bool = True,
+140:     max_attempts_mult: int = 5,
+141: ) -> np.ndarray:
+142:     """Extract random-walk class-ID descriptors for all vertices of ``graph``.
+143: 
+144:     Parameters
+145:     ----------
+146:     graph : SemanticGraph
+147:         Input semantic scene graph with ``N`` vertices.
+148:     n : int
+149:         Maximum number of walk rows per vertex.
+150:     m : int
+151:         Walk length (number of visited vertices per row; seed label is col 0).
+152:     rng : np.random.Generator
+153:         Explicit random number generator (never uses global RNG).
+154:     no_backtrack : bool
+155:         If True, do not immediately return to the previous vertex unless it
+156:         is the only neighbour (dead end).
+157:     exclude_dup : bool
+158:         If True, retain only distinct vertex-ID paths and stop after
+159:         ``max_attempts_mult * n`` attempts (default ``5 * n``).
+160:     max_attempts_mult : int
+161:         Attempt multiplier (default ``5``).
+162: 
+163:     Returns
+164:     -------
+165:     np.ndarray, shape (N, n, m), dtype int8
+166:         Array of class IDs with the seed vertex's class ID in column ``0``.
+167:         Rows beyond the number of valid walks found are padded with ``-1``.
+168: 
+169:     Paper reference: Sec. III-C (random walk descriptors).
+170:     """
+171:     if n <= 0 or m <= 0:
+172:         raise ValueError(f"n and m must be positive, got n={n}, m={m}")
+173: 
+174:     N = graph.num_vertices
+175:     desc = np.full((N, n, m), -1, dtype=np.int8)
+176:     if N == 0:
+177:         return desc
+178: 
+179:     class_ids = graph.class_ids
+180:     if np.any(class_ids < 0) or np.any(class_ids > 127):
+181:         raise ValueError("Vertex class_ids must be in [0, 127] to fit int8 descriptors")
+182:     class_i8 = class_ids.astype(np.int8)
+183:     neighbors = [tuple(nbrs) for nbrs in graph.neighbors]
+184: 
+185:     # Precompute non-backtracking candidate tuples per (cur, prev) pair
+186:     if no_backtrack:
+187:         no_bt_map: list[dict[int, tuple[int, ...]]] = []
+188:         for cur, nbrs in enumerate(neighbors):
+189:             if len(nbrs) <= 1:
+190:                 no_bt_map.append({p: nbrs for p in nbrs})
+191:             else:
+192:                 no_bt_map.append({
+193:                     p: tuple(u for u in nbrs if u != p)
+194:                     for p in nbrs
+195:                 })
+196:     else:
+197:         no_bt_map = []
+198: 
+199:     max_attempts = (max_attempts_mult * n) if exclude_dup else n
+200: 
+201:     for v in range(N):
+202:         nbrs_v = neighbors[v]
+203:         if m > 1 and not nbrs_v:
+204:             continue
+205: 
+206:         if m == 1:
+207:             desc[v, 0, 0] = class_i8[v]
+208:             if not exclude_dup:
+209:                 desc[v, :, 0] = class_i8[v]
+210:             continue
+211: 
+212:         # Draw batch uniform floats once per vertex to avoid per-step NumPy call overhead
+213:         u_stream = rng.random(max_attempts * (m - 1)).tolist()
+214:         u_idx = 0
+215:         seen: set[tuple[int, ...]] = set()
+216:         row_idx = 0
+217: 
+218:         for _ in range(max_attempts):
+219:             if row_idx >= n:
+220:                 break
+221: 
+222:             # Step 1 from seed vertex v
+223:             deg0 = len(nbrs_v)
+224:             cur = nbrs_v[int(u_stream[u_idx] * deg0)]
+225:             u_idx += 1
+226:             prev = v
+227:             path = [v, cur]
+228:             dead = False
+229: 
+230:             for _step in range(2, m):
+231:                 cands = no_bt_map[cur][prev] if no_backtrack else neighbors[cur]
+232:                 deg = len(cands)
+233:                 if deg == 0:
+234:                     dead = True
+235:                     break
+236:                 nxt = cands[int(u_stream[u_idx] * deg)]
+237:                 u_idx += 1
+238:                 path.append(nxt)
+239:                 prev = cur
+240:                 cur = nxt
+241: 
+242:             if dead:
+243:                 break
+244: 
+245:             t_path = tuple(path)
+246:             if exclude_dup:
+247:                 if t_path in seen:
+248:                     continue
+249:                 seen.add(t_path)
+250: 
+251:             desc[v, row_idx, :] = class_i8[path]
+252:             row_idx += 1
+253: 
+254:     return desc
+255: 
+256: 
+257: def encode_rows(desc: np.ndarray, base: int = 128) -> np.ndarray:
+258:     """Encode each class-ID walk row into a unique ``int64`` code.
+259: 
+260:     Padded rows (where column ``0`` is ``< 0``, i.e. ``-1``) are encoded
+261:     as ``-1``.  Valid non-padded rows with class IDs in ``[0, base - 1]``
+262:     are mapped bijectively to non-negative ``int64`` integers.
+263: 
+264:     Parameters
+265:     ----------
+266:     desc : np.ndarray, shape (..., m), dtype int8
+267:         Descriptor array produced by ``random_walk_descriptors``.
+268:     base : int
+269:         Positional encoding radix (default ``128``, sufficient for all
+270:         non-negative ``int8`` class IDs and ``m <= 8`` without overflow).
+271: 
+272:     Returns
+273:     -------
+274:     np.ndarray, shape desc.shape[:-1], dtype int64
+275:         Encoded walk codes (``-1`` for padded rows).
+276: 
+277:     Paper reference: Sec. III-C / III-D (walk hashing / row encoding).
+278:     """
+279:     if desc.ndim < 1:
+280:         raise ValueError(f"Expected desc with ndim >= 1, got shape {desc.shape}")
+281: 
+282:     m = desc.shape[-1]
+283:     if base <= 1:
+284:         raise ValueError(f"base must be > 1, got {base}")
+285:     if base ** m > np.iinfo(np.int64).max:
+286:         raise ValueError(
+287:             f"base**m ({base}^{m}) overflows int64; reduce m or base"
+288:         )
+289: 
+290:     valid_mask = desc[..., 0] >= 0
+291:     if np.any(valid_mask):
+292:         valid_vals = desc[valid_mask]
+293:         if np.any(valid_vals < 0) or np.any(valid_vals >= base):
+294:             raise ValueError(
+295:                 f"Valid row entries must be in [0, {base - 1}]"
+296:             )
+297: 
+298:     codes = np.zeros(desc.shape[:-1], dtype=np.int64)
+299:     for col in range(m):
+300:         codes = codes * base + desc[..., col].astype(np.int64)
+301: 
+302:     codes[~valid_mask] = -1
+303:     return codes
+
+===== src/xview/blobs.py:114-192 =====
+114: def extract_blobs(
+115:     class_id_img: np.ndarray,
+116:     depth_m: np.ndarray,
+117:     K: np.ndarray,
+118:     conv: ConventionConfig,
+119:     cfg: BlobConfig,
+120: ) -> list[Blob]:
+121:     """Extract 3-D semantic blobs from one labelled depth frame.
+122: 
+123:     Parameters
+124:     ----------
+125:     class_id_img : np.ndarray, shape (H, W), dtype uint8
+126:         Semantic class ID image.
+127:     depth_m : np.ndarray, shape (H, W), dtype float32
+128:         Depth map in **metres** (``NaN`` for invalid pixels).
+129:     K : np.ndarray, shape (3, 3), dtype float64
+130:         Camera intrinsic matrix.
+131:     conv : ConventionConfig
+132:         Discovered camera convention providing ``depth_mode``.
+133:     cfg : BlobConfig
+134:         Tunable parameters from ``configs/default.yaml``.
+135: 
+136:     Returns
+137:     -------
+138:     list[Blob]
+139:         Extracted blobs sorted deterministically by kept class order and
+140:         component label index.
+141: 
+142:     Paper reference: Sec. III-B (semantic blob extraction).
+143:     """
+144:     if class_id_img.shape != depth_m.shape:
+145:         raise ValueError(
+146:             f"Shape mismatch: class_id_img {class_id_img.shape} vs depth_m {depth_m.shape}"
+147:         )
+148: 
+149:     valid_depth = np.isfinite(depth_m) & (depth_m > 0.0)
+150:     if cfg.max_depth_m is not None:
+151:         valid_depth &= (depth_m <= cfg.max_depth_m)
+152: 
+153:     # Back-project once for the entire image in standard camera frame
+154:     # (x right, y down, z forward), shape (H, W, 3)
+155:     pts_cam = backproject(depth_m, K, conv.depth_mode)
+156: 
+157:     ksize = int(cfg.morph_kernel_px)
+158:     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (ksize, ksize))
+159: 
+160:     blobs: list[Blob] = []
+161:     for cid in cfg.kept_class_ids:
+162:         mask = (class_id_img == cid).astype(np.uint8)
+163:         if not np.any(mask):
+164:             continue
+165: 
+166:         # Morphological closing: dilate then erode
+167:         dilated = cv2.dilate(mask, kernel)
+168:         closed = cv2.erode(dilated, kernel)
+169: 
+170:         num_labels, cc_map, stats, _ = cv2.connectedComponentsWithStats(
+171:             closed, connectivity=cfg.connectivity,
+172:         )
+173: 
+174:         for lbl in range(1, num_labels):
+175:             area_px = int(stats[lbl, cv2.CC_STAT_AREA])
+176:             if area_px < cfg.min_blob_px:
+177:                 continue
+178: 
+179:             px_mask = (cc_map == lbl) & valid_depth
+180:             if not np.any(px_mask):
+181:                 continue
+182: 
+183:             centre_cam = np.median(pts_cam[px_mask], axis=0).astype(np.float64)
+184:             blobs.append(
+185:                 Blob(
+186:                     class_id=int(cid),
+187:                     centre_cam=centre_cam,
+188:                     area_px=area_px,
+189:                 )
+190:             )
+191: 
+192:     return blobs
+
+===== src/xview/graph.py:164-299 =====
+164:     def add_frame(
+165:         self,
+166:         blobs: Sequence[Blob],
+167:         T_ref_cam: np.ndarray,
+168:         frame_idx: int,
+169:     ) -> list[int]:
+170:         """Insert one frame's semantic blobs into the graph.
+171: 
+172:         Transforms each blob centre into the graph reference frame via
+173:         ``T_ref_cam``, merges with the nearest existing vertex of the **same**
+174:         class within ``cfg.merge_dist_m`` (preserving the first-observation
+175:         position) or allocates a new vertex, adds spatial edges within
+176:         ``cfg.edge_radius_m`` (among current-frame vertices and between
+177:         current-frame and previous-frame vertices), and logs per-frame
+178:         observations.
+179: 
+180:         Parameters
+181:         ----------
+182:         blobs : Sequence[Blob]
+183:             Blobs extracted in the camera frame.
+184:         T_ref_cam : np.ndarray, shape (4, 4), dtype float64
+185:             Rigid transform mapping camera-frame points into graph frame.
+186:         frame_idx : int
+187:             Integer frame index.
+188: 
+189:         Returns
+190:         -------
+191:         list[int]
+192:             Unique vertex IDs observed in ``frame_idx`` (preserving order).
+193: 
+194:         Paper reference: Sec. III-B (temporal merging and spatial edges).
+195:         """
+196:         cur_vids_raw: list[int] = []
+197: 
+198:         if blobs:
+199:             centres_cam = np.stack([b.centre_cam for b in blobs], axis=0)  # (M, 3)
+200:             centres_ref = transform_points(T_ref_cam, centres_cam)         # (M, 3)
+201: 
+202:             for blob, p_ref in zip(blobs, centres_ref):
+203:                 vid = self._find_or_create_vertex(blob.class_id, p_ref, frame_idx)
+204:                 cur_vids_raw.append(vid)
+205:                 self._observations.append(
+206:                     Observation(
+207:                         frame_idx=int(frame_idx),
+208:                         vertex_id=vid,
+209:                         centre_cam=blob.centre_cam.astype(np.float64).copy(),
+210:                     )
+211:                 )
+212: 
+213:         # Unique vertex IDs observed in this frame (deterministic order)
+214:         cur_vids = list(dict.fromkeys(cur_vids_raw))
+215: 
+216:         # Add intra-frame edges and consecutive-frame edges
+217:         self._add_edges_for_frame(cur_vids, self._prev_frame_vids)
+218:         self._prev_frame_vids = cur_vids
+219:         self._frame_poses[int(frame_idx)] = np.asarray(T_ref_cam, dtype=np.float64).copy()
+220:         return cur_vids
+221: 
+222:     # ----- private helpers -----
+223: 
+224:     def _find_or_create_vertex(
+225:         self,
+226:         class_id: int,
+227:         p_ref: np.ndarray,
+228:         frame_idx: int,
+229:     ) -> int:
+230:         """Return nearest same-class vertex within ``merge_dist_m`` or create one.
+231: 
+232:         Parameters
+233:         ----------
+234:         class_id : int
+235:             Semantic class ID.
+236:         p_ref : np.ndarray, shape (3,), dtype float64
+237:             3-D position in metres in the graph frame.
+238:         frame_idx : int
+239:             Current frame index.
+240: 
+241:         Returns
+242:         -------
+243:         int
+244:             Matched or newly created vertex ID.
+245:         """
+246:         same_cls_ids = [i for i, c in enumerate(self._class_ids) if c == class_id]
+247:         if same_cls_ids:
+248:             existing_pts = np.vstack([self._pos[i] for i in same_cls_ids])  # (K, 3)
+249:             dists = np.linalg.norm(existing_pts - p_ref[None, :], axis=1)   # (K,)
+250:             best_local = int(np.argmin(dists))
+251:             if dists[best_local] <= self._cfg.merge_dist_m:
+252:                 # Reuse existing vertex and keep its first-observation position
+253:                 return same_cls_ids[best_local]
+254: 
+255:         vid = len(self._class_ids)
+256:         self._class_ids.append(int(class_id))
+257:         self._pos.append(p_ref.astype(np.float64).copy())
+258:         self._first_frame.append(int(frame_idx))
+259:         self._adj.append(set())
+260:         return vid
+261: 
+262:     def _add_edge(self, u: int, v: int) -> None:
+263:         """Add an undirected edge ``(u, v)`` if ``u != v``."""
+264:         if u != v:
+265:             self._adj[u].add(v)
+266:             self._adj[v].add(u)
+267: 
+268:     def _add_edges_for_frame(
+269:         self,
+270:         cur_vids: list[int],
+271:         prev_vids: list[int],
+272:     ) -> None:
+273:         """Connect pairs within ``edge_radius_m`` in ``cur_vids`` and ``cur_vids × prev_vids``."""
+274:         r = self._cfg.edge_radius_m
+275:         n_cur = len(cur_vids)
+276:         if n_cur == 0:
+277:             return
+278: 
+279:         cur_pos = np.vstack([self._pos[u] for u in cur_vids])  # (n_cur, 3)
+280: 
+281:         # All pairs within current frame
+282:         if n_cur > 1:
+283:             d_intra = np.linalg.norm(
+284:                 cur_pos[:, None, :] - cur_pos[None, :, :], axis=-1
+285:             )
+286:             ii, jj = np.where(np.triu(d_intra <= r, k=1))
+287:             for a, b in zip(ii.tolist(), jj.tolist()):
+288:                 self._add_edge(cur_vids[a], cur_vids[b])
+289: 
+290:         # Pairs between current frame and previous frame
+291:         if prev_vids:
+292:             prev_pos = np.vstack([self._pos[v] for v in prev_vids])  # (n_prev, 3)
+293:             d_cross = np.linalg.norm(
+294:                 cur_pos[:, None, :] - prev_pos[None, :, :], axis=-1
+295:             )
+296:             ii, jj = np.where(d_cross <= r)
+297:             for a, b in zip(ii.tolist(), jj.tolist()):
+298:                 self._add_edge(cur_vids[a], prev_vids[b])
+299: 
+
+===== src/xview/backend.py:155-197 =====
+155: def fit_rigid_umeyama(src: np.ndarray, dst: np.ndarray) -> np.ndarray:
+156:     """Compute reflection-safe rigid transform ``T_dst_src`` minimising squared error.
+157: 
+158:     Solves ``min_{R in SO(3), t} sum_i ||R @ src_i + t - dst_i||^2`` using SVD
+159:     with ``det(R) = +1`` enforced (never a reflection).
+160: 
+161:     Parameters
+162:     ----------
+163:     src : np.ndarray, shape (K, 3), dtype float64
+164:         Source 3-D points in metres (``K >= 3``).
+165:     dst : np.ndarray, shape (K, 3), dtype float64
+166:         Target 3-D points in metres (``K >= 3``).
+167: 
+168:     Returns
+169:     -------
+170:     np.ndarray, shape (4, 4), dtype float64
+171:         Proper rigid transform ``T_dst_src`` with ``det(R) = +1``.
+172: 
+173:     Paper reference: Sec. III-E (3-point rigid alignment).
+174:     """
+175:     src_f = np.asarray(src, dtype=np.float64)
+176:     dst_f = np.asarray(dst, dtype=np.float64)
+177:     if src_f.shape != dst_f.shape or src_f.ndim != 2 or src_f.shape[1] != 3:
+178:         raise ValueError(f"Expected matching (K, 3) arrays, got {src_f.shape} and {dst_f.shape}")
+179:     if src_f.shape[0] < 3:
+180:         raise ValueError(f"Need at least 3 points for rigid fit, got {src_f.shape[0]}")
+181: 
+182:     mu_s = np.mean(src_f, axis=0)
+183:     mu_d = np.mean(dst_f, axis=0)
+184:     X = src_f - mu_s
+185:     Y = dst_f - mu_d
+186: 
+187:     H = Y.T @ X  # (3, 3)
+188:     U, _, Vt = np.linalg.svd(H)
+189:     d = 1.0 if np.linalg.det(U @ Vt) >= 0.0 else -1.0
+190:     D = np.diag([1.0, 1.0, d])
+191:     R = U @ D @ Vt
+192:     t = mu_d - R @ mu_s
+193: 
+194:     T = np.eye(4, dtype=np.float64)
+195:     T[:3, :3] = R
+196:     T[:3, 3] = t
+197:     return T
+
+===== src/xview/backend.py:224-479 =====
+224: def ransac_rigid(
+225:     q_pos: np.ndarray,
+226:     db_pos: np.ndarray,
+227:     pairs: tuple[np.ndarray, np.ndarray] | np.ndarray,
+228:     cfg: BackendConfig,
+229:     rng: np.random.Generator,
+230: ) -> tuple[np.ndarray, np.ndarray, float]:
+231:     """Estimate ``T_db_q`` using reflection-safe 3-point RANSAC.
+232: 
+233:     Parameters
+234:     ----------
+235:     q_pos : np.ndarray, shape (N_q, 3), dtype float64
+236:         Query vertex positions (metres, query local frame).
+237:     db_pos : np.ndarray, shape (N_db, 3), dtype float64
+238:         Database vertex positions (metres, DB world frame).
+239:     pairs : tuple[np.ndarray, np.ndarray] | np.ndarray
+240:         Correspondence pairs ``(q_idx, db_idx)`` or ``(M, 2)`` array.
+241:     cfg : BackendConfig
+242:         Provides ``ransac_iters`` and ``inlier_thresh_m``.
+243:     rng : np.random.Generator
+244:         Explicit random number generator.
+245: 
+246:     Returns
+247:     -------
+248:     T_db_q : np.ndarray, shape (4, 4), dtype float64
+249:         Rigid transform mapping query local coordinates into DB coordinates
+250:         with ``det(R) = +1``.
+251:     inlier_mask : np.ndarray, shape (M,), dtype bool
+252:         Inlier mask over ``pairs``.
+253:     s : float
+254:         Inlier RMS residual in metres (``np.inf`` if fewer than 3 inliers).
+255: 
+256:     Paper reference: Sec. III-E (RANSAC geometric verification).
+257:     """
+258:     q_idx, db_idx = _unpack_pairs(pairs)
+259:     M = len(q_idx)
+260:     if M < 3:
+261:         return np.eye(4, dtype=np.float64), np.zeros(M, dtype=bool), float("inf")
+262: 
+263:     P_q = np.asarray(q_pos, dtype=np.float64)[q_idx]      # (M, 3)
+264:     P_db = np.asarray(db_pos, dtype=np.float64)[db_idx]   # (M, 3)
+265: 
+266:     best_count = 0
+267:     best_rms = float("inf")
+268:     best_mask = np.zeros(M, dtype=bool)
+269:     best_T = np.eye(4, dtype=np.float64)
+270: 
+271:     thresh = cfg.inlier_thresh_m
+272:     samples = rng.integers(0, M, size=(cfg.ransac_iters, 3))
+273: 
+274:     for it in range(cfg.ransac_iters):
+275:         i0, i1, i2 = int(samples[it, 0]), int(samples[it, 1]), int(samples[it, 2])
+276:         if i0 == i1 or i0 == i2 or i1 == i2:
+277:             continue
+278:         if q_idx[i0] == q_idx[i1] or q_idx[i0] == q_idx[i2] or q_idx[i1] == q_idx[i2]:
+279:             continue
+280:         if db_idx[i0] == db_idx[i1] or db_idx[i0] == db_idx[i2] or db_idx[i1] == db_idx[i2]:
+281:             continue
+282: 
+283:         pts_q3 = P_q[[i0, i1, i2]]
+284:         # Skip collinear / degenerate triplets
+285:         area2 = np.linalg.norm(np.cross(pts_q3[1] - pts_q3[0], pts_q3[2] - pts_q3[0]))
+286:         if area2 < 1e-8:
+287:             continue
+288: 
+289:         T_cand = fit_rigid_umeyama(pts_q3, P_db[[i0, i1, i2]])
+290:         pts_tx = (T_cand[:3, :3] @ P_q.T).T + T_cand[:3, 3]
+291:         res = np.linalg.norm(pts_tx - P_db, axis=1)
+292:         mask = res <= thresh
+293:         count = int(mask.sum())
+294:         if count < 3:
+295:             continue
+296: 
+297:         rms = float(np.sqrt(np.mean(res[mask] ** 2)))
+298:         if count > best_count or (count == best_count and rms < best_rms):
+299:             best_count = count
+300:             best_rms = rms
+301:             best_mask = mask
+302:             best_T = T_cand
+303: 
+304:     if best_count < 3:
+305:         return np.eye(4, dtype=np.float64), np.zeros(M, dtype=bool), float("inf")
+306: 
+307:     # Refit on all consensus inliers
+308:     T_refit = fit_rigid_umeyama(P_q[best_mask], P_db[best_mask])
+309:     res_refit = np.linalg.norm(transform_points(T_refit, P_q) - P_db, axis=1)
+310:     mask_refit = res_refit <= thresh
+311:     if int(mask_refit.sum()) >= best_count:
+312:         final_mask = mask_refit
+313:         T_final = fit_rigid_umeyama(P_q[final_mask], P_db[final_mask])
+314:         res_final = np.linalg.norm(transform_points(T_final, P_q) - P_db, axis=1)
+315:     else:
+316:         final_mask = best_mask
+317:         T_final = T_refit
+318:         res_final = res_refit
+319: 
+320:     s = float(np.sqrt(np.mean(res_final[final_mask] ** 2)))
+321:     return T_final, final_mask, s
+322: 
+323: 
+324: def refine_gauss_newton(
+325:     q_pos: np.ndarray,
+326:     db_pos: np.ndarray,
+327:     pairs: tuple[np.ndarray, np.ndarray] | np.ndarray,
+328:     inlier_mask: np.ndarray,
+329:     T_init: np.ndarray,
+330:     cfg: BackendConfig,
+331: ) -> tuple[np.ndarray, float]:
+332:     """Refine ``T_db_q`` on ``SE(3)`` over inlier pairs via Gauss-Newton.
+333: 
+334:     Minimises ``sum_{i in inliers} ||R @ p_q[i] + t - p_db[i]||^2`` with an
+335:     axis-angle local parametrisation ``R <- R @ exp([dtheta]_x)``,
+336:     ``t <- t + dt``.  Initialised with rotation from ``T_init`` and
+337:     translation equal to the mean of matched inlier DB vertex positions.
+338: 
+339:     Parameters
+340:     ----------
+341:     q_pos : np.ndarray, shape (N_q, 3), dtype float64
+342:         Query vertex positions (metres, query local frame).
+343:     db_pos : np.ndarray, shape (N_db, 3), dtype float64
+344:         Database vertex positions (metres, DB world frame).
+345:     pairs : tuple[np.ndarray, np.ndarray] | np.ndarray
+346:         Correspondence pairs ``(q_idx, db_idx)`` or ``(M, 2)``.
+347:     inlier_mask : np.ndarray, shape (M,), dtype bool
+348:         Boolean mask selecting inlier pairs.
+349:     T_init : np.ndarray, shape (4, 4), dtype float64
+350:         Initial rigid estimate from ``ransac_rigid``.
+351:     cfg : BackendConfig
+352:         Provides ``gn_max_iters``, ``gn_tol``, ``gn_damping``.
+353: 
+354:     Returns
+355:     -------
+356:     T_refined : np.ndarray, shape (4, 4), dtype float64
+357:         Refined proper rigid transform ``T_db_q`` with ``det(R) = +1``.
+358:     s : float
+359:         Final RMS residual (metres) over the inliers (``inf`` if < 3 inliers).
+360: 
+361:     Paper reference: Sec. III-E (nonlinear SE(3) refinement).
+362:     """
+363:     mask = np.asarray(inlier_mask, dtype=bool).ravel()
+364:     if int(mask.sum()) < 3:
+365:         return np.asarray(T_init, dtype=np.float64).copy(), float("inf")
+366: 
+367:     q_idx, db_idx = _unpack_pairs(pairs)
+368:     P_q = np.asarray(q_pos, dtype=np.float64)[q_idx[mask]]    # (K, 3)
+369:     P_db = np.asarray(db_pos, dtype=np.float64)[db_idx[mask]] # (K, 3)
+370:     K_pts = P_q.shape[0]
+371: 
+372:     # Rotation from RANSAC fit; initial translation = mean of matched db positions
+373:     R = np.asarray(T_init[:3, :3], dtype=np.float64).copy()
+374:     # Re-project R onto SO(3) to guarantee det = +1
+375:     U, _, Vt = np.linalg.svd(R)
+376:     d = 1.0 if np.linalg.det(U @ Vt) >= 0.0 else -1.0
+377:     R = U @ np.diag([1.0, 1.0, d]) @ Vt
+378:     t = np.mean(P_db, axis=0).copy()
+379: 
+380:     def _cost_and_res(R_cur: np.ndarray, t_cur: np.ndarray) -> tuple[float, np.ndarray]:
+381:         r = (R_cur @ P_q.T).T + t_cur[None, :] - P_db  # (K, 3)
+382:         return float(np.sum(r * r)), r
+383: 
+384:     cur_cost, res = _cost_and_res(R, t)
+385:     I3 = np.eye(3, dtype=np.float64)
+386:     I6 = np.eye(6, dtype=np.float64)
+387: 
+388:     for _ in range(cfg.gn_max_iters):
+389:         # Build normal equations H = J^T J, g = J^T r
+390:         # J_i = [-R @ [p_{q,i}]_x,  I_3]  (3 x 6)
+391:         H = np.zeros((6, 6), dtype=np.float64)
+392:         g = np.zeros(6, dtype=np.float64)
+393:         for i in range(K_pts):
+394:             J_rot = -R @ _skew(P_q[i])
+395:             J_i = np.hstack([J_rot, I3])
+396:             H += J_i.T @ J_i
+397:             g += J_i.T @ res[i]
+398: 
+399:         dx = -np.linalg.solve(H + cfg.gn_damping * I6, g)
+400:         if float(np.linalg.norm(dx)) < cfg.gn_tol:
+401:             break
+402: 
+403:         # Backtracking line search to guarantee monotone descent
+404:         alpha = 1.0
+405:         accepted = False
+406:         for _ls in range(10):
+407:             dtheta = alpha * dx[:3]
+408:             dt = alpha * dx[3:]
+409:             R_try = R @ _so3_exp(dtheta)
+410:             t_try = t + dt
+411:             new_cost, new_res = _cost_and_res(R_try, t_try)
+412:             if new_cost <= cur_cost + 1e-12:
+413:                 R, t, cur_cost, res = R_try, t_try, new_cost, new_res
+414:                 accepted = True
+415:                 break
+416:             alpha *= 0.5
+417: 
+418:         if not accepted or alpha * float(np.linalg.norm(dx)) < cfg.gn_tol:
+419:             break
+420: 
+421:     T_out = np.eye(4, dtype=np.float64)
+422:     T_out[:3, :3] = R
+423:     T_out[:3, 3] = t
+424:     s = float(np.sqrt(cur_cost / float(K_pts)))
+425:     return T_out, s
+426: 
+427: 
+428: def localize_query_stage_a(
+429:     g_q: SemanticGraph,
+430:     g_db: SemanticGraph,
+431:     pairs: tuple[np.ndarray, np.ndarray] | np.ndarray,
+432:     T_local_cam_j: np.ndarray,
+433:     cfg: BackendConfig,
+434:     rng: np.random.Generator,
+435: ) -> PoseEstimate:
+436:     """Run Stage A (RANSAC + Gauss-Newton) and return last-frame pose in DB frame.
+437: 
+438:     Parameters
+439:     ----------
+440:     g_q : SemanticGraph
+441:         Query submap graph in local odometry frame.
+442:     g_db : SemanticGraph
+443:         Database graph in world frame.
+444:     pairs : tuple[np.ndarray, np.ndarray] | np.ndarray
+445:         Candidate correspondences ``(q_idx, db_idx)``.
+446:     T_local_cam_j : np.ndarray, shape (4, 4), dtype float64
+447:         Pose of the last window frame ``j`` in the query local frame.
+448:     cfg : BackendConfig
+449:         Back-end configuration.
+450:     rng : np.random.Generator
+451:         Explicit random number generator.
+452: 
+453:     Returns
+454:     -------
+455:     PoseEstimate
+456:         Contains ``T_db_cam_j = T_db_q @ T_local_cam_j``, ``T_db_q``,
+457:         ``inlier_mask``, ``s``, and ``n_inliers``.
+458:     """
+459:     q_pos = g_q.pos
+460:     db_pos = g_db.pos
+461: 
+462:     T_ransac, inlier_mask, s_ransac = ransac_rigid(q_pos, db_pos, pairs, cfg, rng)
+463:     n_inliers = int(inlier_mask.sum())
+464:     if n_inliers < 3 or not np.isfinite(s_ransac):
+465:         T_db_q = np.eye(4, dtype=np.float64)
+466:         s_final = float("inf")
+467:     else:
+468:         T_db_q, s_final = refine_gauss_newton(
+469:             q_pos, db_pos, pairs, inlier_mask, T_ransac, cfg,
+470:         )
+471: 
+472:     T_db_cam_j = T_db_q @ np.asarray(T_local_cam_j, dtype=np.float64)
+473:     return PoseEstimate(
+474:         T_db_cam_j=T_db_cam_j,
+475:         T_db_q=T_db_q,
+476:         inlier_mask=inlier_mask,
+477:         s=s_final,
+478:         n_inliers=n_inliers,
+479:     )
+
+===== src/xview/metrics.py:72-263 =====
+72: def loc_error(T_est: np.ndarray, T_gt: np.ndarray) -> float:
+73:     """Compute Euclidean translation error (metres) between estimated and GT poses.
+74: 
+75:     Parameters
+76:     ----------
+77:     T_est : np.ndarray, shape (4, 4)
+78:         Estimated camera pose in the DB/world frame.
+79:     T_gt : np.ndarray, shape (4, 4)
+80:         Ground-truth camera pose in the DB/world frame.
+81: 
+82:     Returns
+83:     -------
+84:     float
+85:         ``||T_est[:3, 3] - T_gt[:3, 3]||_2`` in metres.
+86: 
+87:     Paper reference: Sec. IV-C.
+88:     """
+89:     est = np.asarray(T_est, dtype=np.float64)
+90:     gt = np.asarray(T_gt, dtype=np.float64)
+91:     return float(np.linalg.norm(est[:3, 3] - gt[:3, 3]))
+92: 
+93: 
+94: def is_correct(errors: np.ndarray | Sequence[float], t_L: float) -> np.ndarray:
+95:     """Return boolean correctness mask ``error <= t_L``.
+96: 
+97:     Parameters
+98:     ----------
+99:     errors : array-like, shape (N,)
+100:         Translation errors in metres.
+101:     t_L : float
+102:         Correctness threshold in metres.
+103: 
+104:     Returns
+105:     -------
+106:     np.ndarray, shape (N,), dtype bool
+107:     """
+108:     return np.asarray(errors, dtype=np.float64) <= float(t_L)
+109: 
+110: 
+111: def pr_curve(
+112:     errors: np.ndarray | Sequence[float],
+113:     s: np.ndarray | Sequence[float],
+114:     t_c_grid: np.ndarray | Sequence[float],
+115:     t_L: float = 20.0,
+116: ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+117:     """Compute precision-recall curve across residual acceptance thresholds ``t_c``.
+118: 
+119:     A query is accepted at threshold ``t_c`` iff ``np.isfinite(s) & (s <= t_c)``.
+120:     Among ``N`` queries:
+121:       * ``precision = TP / n_accepted`` (``1.0`` when ``n_accepted == 0``)
+122:       * ``recall    = TP / N``
+123: 
+124:     Parameters
+125:     ----------
+126:     errors : array-like, shape (N,)
+127:         Translation errors in metres.
+128:     s : array-like, shape (N,)
+129:         Back-end RMS residuals in metres (``inf`` if rejected).
+130:     t_c_grid : array-like, shape (G,)
+131:         Grid of residual acceptance thresholds (metres).
+132:     t_L : float
+133:         Localization error threshold (metres) defining a true positive.
+134: 
+135:     Returns
+136:     -------
+137:     precision : np.ndarray, shape (G,), dtype float64
+138:     recall : np.ndarray, shape (G,), dtype float64
+139:     thresholds : np.ndarray, shape (G,), dtype float64
+140: 
+141:     Paper reference: Sec. IV-C (precision-recall evaluation).
+142:     """
+143:     err_arr = np.asarray(errors, dtype=np.float64)
+144:     s_arr = np.asarray(s, dtype=np.float64)
+145:     grid = np.asarray(t_c_grid, dtype=np.float64)
+146:     N = len(err_arr)
+147: 
+148:     precision = np.empty(len(grid), dtype=np.float64)
+149:     recall = np.empty(len(grid), dtype=np.float64)
+150:     correct_mask = is_correct(err_arr, t_L)
+151: 
+152:     for idx, t_c in enumerate(grid):
+153:         accepted = np.isfinite(s_arr) & (s_arr <= t_c)
+154:         n_acc = int(accepted.sum())
+155:         tp = int((accepted & correct_mask).sum())
+156:         precision[idx] = (tp / float(n_acc)) if n_acc > 0 else 1.0
+157:         recall[idx] = (tp / float(N)) if N > 0 else 0.0
+158: 
+159:     return precision, recall, grid
+160: 
+161: 
+162: def success_curve(
+163:     errors: np.ndarray | Sequence[float],
+164:     accepted: np.ndarray | Sequence[bool],
+165:     d_grid: np.ndarray | Sequence[float],
+166: ) -> np.ndarray:
+167:     """Compute localization success fraction across error thresholds ``d_grid``.
+168: 
+169:     Success at threshold ``d`` is ``mean(accepted & (errors <= d))``.
+170: 
+171:     Parameters
+172:     ----------
+173:     errors : array-like, shape (N,)
+174:         Translation errors in metres.
+175:     accepted : array-like, shape (N,), dtype bool
+176:         Whether each query produced a valid accepted pose.
+177:     d_grid : array-like, shape (D,)
+178:         Distance thresholds in metres.
+179: 
+180:     Returns
+181:     -------
+182:     np.ndarray, shape (D,), dtype float64
+183:         Fraction of queries accepted and within ``d`` metres.
+184: 
+185:     Paper reference: Sec. IV-C.
+186:     """
+187:     err_arr = np.asarray(errors, dtype=np.float64)
+188:     acc_arr = np.asarray(accepted, dtype=bool)
+189:     grid = np.asarray(d_grid, dtype=np.float64)
+190:     if len(err_arr) == 0:
+191:         return np.zeros(len(grid), dtype=np.float64)
+192: 
+193:     return np.array(
+194:         [float(np.mean(acc_arr & (err_arr <= d))) for d in grid],
+195:         dtype=np.float64,
+196:     )
+197: 
+198: 
+199: def precision_at_recall(
+200:     precision: np.ndarray | Sequence[float],
+201:     recall: np.ndarray | Sequence[float],
+202:     levels: np.ndarray | Sequence[float],
+203: ) -> np.ndarray:
+204:     """Evaluate precision at target recall levels using the PR upper envelope.
+205: 
+206:     For each target recall ``r`` in ``levels``, returns
+207:     ``max(precision[recall >= r])``, or ``np.nan`` if ``r`` exceeds the
+208:     maximum achieved recall.
+209: 
+210:     Parameters
+211:     ----------
+212:     precision : array-like, shape (G,)
+213:     recall : array-like, shape (G,)
+214:     levels : array-like, shape (L,)
+215:         Target recall levels in ``[0, 1]``.
+216: 
+217:     Returns
+218:     -------
+219:     np.ndarray, shape (L,), dtype float64
+220:     """
+221:     p_arr = np.asarray(precision, dtype=np.float64)
+222:     r_arr = np.asarray(recall, dtype=np.float64)
+223:     lvl_arr = np.asarray(levels, dtype=np.float64)
+224: 
+225:     out = np.full(len(lvl_arr), np.nan, dtype=np.float64)
+226:     for idx, r_target in enumerate(lvl_arr):
+227:         mask = r_arr >= r_target
+228:         if np.any(mask):
+229:             out[idx] = float(np.max(p_arr[mask]))
+230:     return out
+231: 
+232: 
+233: def export_results_csv(rows: Sequence[QueryResult], out_path: str | Path) -> None:
+234:     """Export per-query evaluation results to a CSV file.
+235: 
+236:     Parameters
+237:     ----------
+238:     rows : Sequence[QueryResult]
+239:         One ``QueryResult`` per evaluated query window.
+240:     out_path : str | Path
+241:         Destination CSV file path.
+242:     """
+243:     path = Path(out_path)
+244:     path.parent.mkdir(parents=True, exist_ok=True)
+245:     fieldnames = [
+246:         "j",
+247:         "error_m",
+248:         "s",
+249:         "n_inliers",
+250:         "n_q_vertices",
+251:         "n_matches",
+252:         "t_blob_ms",
+253:         "t_graph_ms",
+254:         "t_desc_ms",
+255:         "t_match_ms",
+256:         "t_backend_ms",
+257:         "t_total_ms",
+258:     ]
+259:     with open(path, "w", newline="") as fh:
+260:         writer = csv.DictWriter(fh, fieldnames=fieldnames)
+261:         writer.writeheader()
+262:         for row in rows:
+263:             writer.writerow(asdict(row))

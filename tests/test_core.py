@@ -182,17 +182,17 @@ class TestClassMapping:
             assert CLASS_MAP[cid] == idx, f"CLASS_MAP[{cid}] = {CLASS_MAP[cid]}, expected {idx}"
 
     def test_void_classes_mapped_to_255(self) -> None:
-        """Void, Sky, Traffic sign, Pedestrian, Bicycle, Lanemarking → 255."""
-        for cid in [0, 1, 9, 10, 11, 12]:
+        """Void, Sky, Pedestrian, Bicycle, Lanemarking, Traffic-light → 255."""
+        for cid in [0, 1, 10, 11, 12, 15]:
             assert CLASS_MAP[cid] == 255, f"CLASS_MAP[{cid}] = {CLASS_MAP[cid]}, expected 255"
 
     def test_map_classes_array(self) -> None:
         """map_classes on a small array."""
-        inp = np.array([[2, 0, 15], [8, 1, 3]], dtype=np.uint8)
+        inp = np.array([[2, 0, 9], [8, 1, 3], [15, 10, 7]], dtype=np.uint8)
         out = map_classes(inp)
-        expected = np.array([[0, 255, 7], [6, 255, 1]], dtype=np.uint8)
+        expected = np.array([[0, 255, 7], [6, 255, 1], [255, 255, 5]], dtype=np.uint8)
         np.testing.assert_array_equal(out, expected)
 
     def test_eight_kept_classes(self) -> None:
-        """Exactly 8 kept classes: Building..Traffic-light."""
-        assert len(KEPT_CLASS_IDS) == 8
+        """Exactly 8 kept classes: Building..Traffic-sign."""
+        assert KEPT_CLASS_IDS == [2, 3, 4, 5, 6, 7, 8, 9]

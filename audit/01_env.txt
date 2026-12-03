@@ -1,0 +1,74 @@
+=== python --version ===
+Python 3.13.14
+
+=== pip freeze (filtered: numpy, scipy, opencv, pyyaml, matplotlib, pytest) ===
+matplotlib==3.11.0
+numpy==2.5.0
+opencv-python==4.13.0.92
+opencv-python-headless==4.10.0.84
+pytest==9.1.1
+PyYAML==6.0.3
+scipy==1.17.1
+
+=== git log --oneline -n 30 ===
+1a1d522 Complete X-View (RA-L 2018) reproduction Phases 1-5
+
+=== git status --short ===
+(clean working tree; no output)
+
+=== last 15 lines of python -m pytest -q ===
+.......................................                                  [100%]
+39 passed in 1.44s
+
+(Note: no tests skipped or xfailed; 39 total collected, 39 passed.)
+
+=== Test Files and Per-Test Descriptions ===
+
+1. tests/test_core.py (14 tests; 0 skipped, 0 xfailed)
+- TestBackproject.test_principal_point_z_mode (L39): Back-projecting the principal point at 10 m gives (0, 0, 10) in z mode.
+- TestBackproject.test_principal_point_range_mode (L53): Back-projecting the principal point at 10 m gives (0, 0, 10) in range mode.
+- TestBackproject.test_off_centre_z_mode (L67): Off-centre pixel with u > cx produces positive x coordinate in z mode.
+- TestBackproject.test_nan_propagation (L79): NaN depth produces NaN output coordinates.
+- TestBackproject.test_invalid_mode_raises (L85): Invalid depth_mode ("euclidean") raises ValueError matching "depth_mode".
+- TestTransformInverse.test_round_trip (L98): Applying invert(T) after T recovers original 3D points.
+- TestTransformInverse.test_identity (L118): Identity 4x4 transform leaves points unchanged.
+- TestTransformInverse.test_shape_preservation (L124): transform_points preserves (H, W, 3) input shape.
+- TestPoseParsing.test_pose_reshape_order (L141): Fortran-order 4x4 reshape of 16 pose values recovers expected matrix columns/translation.
+- TestPoseParsing.test_rotation_det_negative (L158): Raw SYNTHIA rotation block has det(R) approx -1 on sample frames.
+- TestClassMapping.test_kept_classes_mapped (L179): Each of the 8 KEPT_CLASS_IDS maps to its 0-based index 0..7.
+- TestClassMapping.test_void_classes_mapped_to_255 (L184): Unkept classes (Void, Sky, Traffic sign, Pedestrian, Bicycle, Lanemarking) map to 255.
+- TestClassMapping.test_map_classes_array (L189): map_classes vectorised mapping converts a class ID array as expected.
+- TestClassMapping.test_eight_kept_classes (L196): Verifies KEPT_CLASS_IDS has length 8 and matches Building..Traffic-light.
+
+2. tests/test_phase2.py (9 tests; 0 skipped, 0 xfailed)
+- TestExtractBlobs.test_synthetic_blobs_centres_and_area_filter (L101): Large synthetic blobs are extracted with expected 3D median centres while tiny blobs (< min_blob_px) are dropped.
+- TestExtractBlobs.test_morphological_closing_bridges_small_gap (L143): Two patches separated by a 2 px gap merge into one blob under 4 px dilate-then-erode.
+- TestExtractBlobs.test_max_depth_m_filters_far_pixels (L160): Blobs entirely beyond max_depth_m are skipped.
+- TestSemanticGraph.test_identical_frames_create_no_new_vertices (L184): Adding two identical frames creates zero new vertices on the second frame.
+- TestSemanticGraph.test_shift_within_vs_beyond_merge_distance (L206): Shift <= merge_dist_m reuses existing vertex keeping first pos; shift > merge_dist_m creates a new vertex.
+- TestSemanticGraph.test_classes_never_merge_across (L235): Two blobs at identical 3D positions with different classes never merge.
+- TestSemanticGraph.test_edges_intra_and_previous_frame_only (L249): Edges connect vertices within edge_radius_m for current frame and previous frame only.
+- TestSemanticGraph.test_determinism_and_query_local_frame_invariance (L283): Repeated runs match identically and build_query_graph is invariant to global world offset.
+- TestSemanticGraph.test_query_window_covers_j_minus_window_plus_1_to_j (L343): build_query_graph(seq, j, window) covers [j - window + 1 .. j] ending at frame j.
+
+3. tests/test_phase3.py (6 tests; 0 skipped, 0 xfailed)
+- TestDescriptors.test_hand_built_5_vertex_graph_descriptor (L55): Hand-built 5-vertex line graph 0-1-2-3-4 yields exact hand-computed random walk descriptors.
+- TestDescriptors.test_same_seed_same_output (L110): Identical explicit RNG seeds produce identical descriptors and row codes.
+- TestDescriptors.test_no_immediate_return_except_dead_ends (L125): Walks with no_backtrack=True never return immediately to previous vertex except at degree-1 dead ends.
+- TestDescriptors.test_isolated_vertex_all_padded (L169): Isolated vertex with walk_length m > 1 produces all -1 rows and -1 codes.
+- TestMatching.test_indexed_equals_brute_force (L186): Inverted-index match() gives identical output to brute_force_match().
+- TestMatching.test_multiset_score_and_same_class_only (L223): Verifies multiset row overlap score in [0, 1] and strict same-seed-class gating.
+
+4. tests/test_phase4.py (8 tests; 0 skipped, 0 xfailed)
+- TestStageABackend.test_recover_injected_transform_with_noise_and_det_plus_one (L99): Noisy synthetic correspondences recover injected rigid transform with det(R) = +1.
+- TestStageABackend.test_50_percent_outliers_rejected (L127): 50% gross outliers are rejected by RANSAC+GN and true rigid transform is recovered.
+- TestStageABackend.test_umeyama_prevents_reflection (L155): Even on mirrored inputs, fit_rigid_umeyama returns a proper rotation with det(R) = +1.
+- TestStageABackend.test_fewer_than_3_pairs_returns_inf (L164): Fewer than 3 correspondence pairs yields s = inf and empty inlier mask.
+- TestStageABackend.test_equivariance_under_query_frame_rigid_transform (L174): Transforming the query local frame by an arbitrary rigid transform leaves final DB pose unchanged.
+- TestStageABackend.test_oracle_run_near_100_percent_correct (L214): End-to-end oracle evaluation achieves ~100% localisation accuracy.
+- TestMetrics.test_pr_success_and_csv (L281): Verifies is_correct, pr_curve, precision_at_recall, success_curve, and export_results_csv round-trip on synthetic data.
+- TestStageBBackend.test_stage_b_pose_graph_recovers_pose_with_outliers (L323): Stage B pose-graph optimiser jointly optimises frame poses and vertex positions under outliers.
+
+5. tests/test_phase5.py (2 tests; 0 skipped, 0 xfailed)
+- test_sequence_cache_matches_uncached_evaluation (L60): run_evaluation with SequenceCache produces identical error_m and s to an uncached run.
+- test_filter_blob_cache_and_make_figs_smoke (L110): filter_blob_cache retains only requested classes and plot_pr_ablation renders a valid PNG.

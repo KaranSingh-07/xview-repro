@@ -42,6 +42,7 @@ from xview.metrics import (
     QueryResult,
     loc_error,
     pr_curve,
+    pr_curve_inliers,
     precision_at_recall,
     success_curve,
 )
@@ -422,9 +423,19 @@ def run_evaluation(
 
     errors_arr = np.array([r.error_m for r in results], dtype=np.float64)
     s_arr = np.array([r.s for r in results], dtype=np.float64)
+    inliers_arr = np.array([r.n_inliers for r in results], dtype=np.int64)
     accepted_arr = np.isfinite(s_arr)
 
     prec, rec, t_c_arr = pr_curve(errors_arr, s_arr, t_c_grid, t_L=t_L)
+    if "inlier_tau_grid" in eval_cfg:
+        tau_grid = np.asarray(eval_cfg["inlier_tau_grid"], dtype=np.int64)
+    else:
+        valid_inl = inliers_arr[accepted_arr]
+        tau_grid = np.unique(valid_inl)[::-1] if valid_inl.size else np.empty(0, dtype=np.int64)
+    inl_prec, inl_rec, inl_tau_arr = pr_curve_inliers(
+        errors_arr, inliers_arr, s_arr, tau_grid, t_L=t_L,
+    )
+    inl_p_at_r = precision_at_recall(inl_prec, inl_rec, recall_levels)
     succ = success_curve(errors_arr, accepted_arr, d_grid)
     p_at_r = precision_at_recall(prec, rec, recall_levels)
 
@@ -442,6 +453,10 @@ def run_evaluation(
         "recall": rec.tolist(),
         "recall_levels": recall_levels,
         "precision_at_recall": dict(zip(recall_levels, p_at_r.tolist())),
+        "inlier_tau_grid": inl_tau_arr.tolist(),
+        "inlier_precision": inl_prec.tolist(),
+        "inlier_recall": inl_rec.tolist(),
+        "inlier_precision_at_recall": dict(zip(recall_levels, inl_p_at_r.tolist())),
         "mean_t_blob_ms": float(np.mean([r.t_blob_ms for r in results])) if results else 0.0,
         "mean_t_graph_ms": float(np.mean([r.t_graph_ms for r in results])) if results else 0.0,
         "mean_t_desc_ms": float(np.mean([r.t_desc_ms for r in results])) if results else 0.0,
