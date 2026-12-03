@@ -1,0 +1,21 @@
+{
+  "n_windows": 30,
+  "bf_checks": [
+    {
+      "j": 29,
+      "idx_exact": true,
+      "scores_close": true
+    },
+    {
+      "j": 329,
+      "idx_exact": true,
+      "scores_close": true
+    },
+    {
+      "j": 900,
+      "idx_exact": true,
+      "scores_close": true
+    }
+  ],
+  "db_vertices": 1210
+}
