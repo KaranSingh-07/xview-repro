@@ -1,0 +1,81 @@
+=== SORT BY TOTTIME (stage_a_blobs) ===
+         35663 function calls in 8.896 seconds
+
+   Ordered by: internal time
+   List reduced from 64 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       30    4.408    0.147    8.896    0.297 C:\Users\KARAN singh\Desktop\WRUP\X-View\xview-repro\src\xview\blobs.py:114(extract_blobs)
+      580    0.974    0.002    0.974    0.002 {method 'partition' of 'numpy.ndarray' objects}
+       30    0.782    0.026    1.463    0.049 C:\Users\KARAN singh\Desktop\WRUP\X-View\xview-repro\src\xview\geometry.py:19(backproject)
+      224    0.704    0.003    0.704    0.003 {connectedComponentsWithStats}
+       30    0.624    0.021    0.624    0.021 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\shape_base.py:378(stack)
+     1980    0.382    0.000    0.382    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+      820    0.288    0.000    0.288    0.000 {method 'astype' of 'numpy.ndarray' objects}
+      640    0.209    0.000    0.209    0.000 {method 'copy' of 'numpy.ndarray' objects}
+      224    0.171    0.001    0.171    0.001 {dilate}
+      224    0.156    0.001    0.156    0.001 {erode}
+      580    0.031    0.000    1.259    0.002 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\lib\_function_base_impl.py:4003(_median)
+      580    0.028    0.000    1.311    0.002 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\lib\_function_base_impl.py:3827(_ureduce)
+      580    0.019    0.000    0.046    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\_methods.py:115(_mean)
+      580    0.015    0.000    0.021    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\numeric.py:1426(normalize_axis_tuple)
+      820    0.011    0.000    0.374    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\fromnumeric.py:86(_wrapreduction_any_all)
+      580    0.010    0.000    0.024    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\lib\_utils_impl.py:407(_median_nancheck)
+      580    0.008    0.000    0.009    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\_methods.py:73(_count_reduce_items)
+      820    0.006    0.000    0.380    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\fromnumeric.py:2474(any)
+      580    0.006    0.000    1.317    0.002 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\lib\_function_base_impl.py:3914(median)
+      580    0.006    0.000    0.052    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\fromnumeric.py:3737(mean)
+      580    0.006    0.000    0.012    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\numerictypes.py:411(issubdtype)
+      580    0.005    0.000    0.005    0.000 {method 'take' of 'numpy.ndarray' objects}
+     2900    0.004    0.000    0.004    0.000 {built-in method builtins.issubclass}
+      580    0.004    0.000    0.004    0.000 <string>:2(__init__)
+      580    0.003    0.000    1.138    0.002 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\fromnumeric.py:732(partition)
+     1160    0.003    0.000    0.006    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\numerictypes.py:229(issubclass_)
+     2320    0.003    0.000    0.003    0.000 {built-in method builtins.isinstance}
+       60    0.003    0.000    0.003    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\lib\_stride_tricks_impl.py:447(_broadcast_to)
+      580    0.003    0.000    0.008    0.000 {method 'any' of 'numpy.ndarray' objects}
+     2470    0.002    0.000    0.002    0.000 {built-in method numpy.asanyarray}
+
+
+
+
+=== SORT BY CUMTIME (stage_a_blobs) ===
+         35663 function calls in 8.896 seconds
+
+   Ordered by: cumulative time
+   List reduced from 64 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       30    4.408    0.147    8.896    0.297 C:\Users\KARAN singh\Desktop\WRUP\X-View\xview-repro\src\xview\blobs.py:114(extract_blobs)
+       30    0.782    0.026    1.463    0.049 C:\Users\KARAN singh\Desktop\WRUP\X-View\xview-repro\src\xview\geometry.py:19(backproject)
+      580    0.006    0.000    1.317    0.002 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\lib\_function_base_impl.py:3914(median)
+      580    0.028    0.000    1.311    0.002 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\lib\_function_base_impl.py:3827(_ureduce)
+      580    0.031    0.000    1.259    0.002 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\lib\_function_base_impl.py:4003(_median)
+      580    0.003    0.000    1.138    0.002 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\fromnumeric.py:732(partition)
+      580    0.974    0.002    0.974    0.002 {method 'partition' of 'numpy.ndarray' objects}
+      224    0.704    0.003    0.704    0.003 {connectedComponentsWithStats}
+       30    0.624    0.021    0.624    0.021 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\shape_base.py:378(stack)
+     1980    0.382    0.000    0.382    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+      820    0.006    0.000    0.380    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\fromnumeric.py:2474(any)
+      820    0.011    0.000    0.374    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\fromnumeric.py:86(_wrapreduction_any_all)
+      820    0.288    0.000    0.288    0.000 {method 'astype' of 'numpy.ndarray' objects}
+      640    0.209    0.000    0.209    0.000 {method 'copy' of 'numpy.ndarray' objects}
+      224    0.171    0.001    0.171    0.001 {dilate}
+      224    0.156    0.001    0.156    0.001 {erode}
+       30    0.002    0.000    0.056    0.002 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\lib\_function_base_impl.py:5062(meshgrid)
+      580    0.006    0.000    0.052    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\fromnumeric.py:3737(mean)
+       90    0.000    0.000    0.049    0.001 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\lib\_function_base_impl.py:5208(<genexpr>)
+      580    0.019    0.000    0.046    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\_methods.py:115(_mean)
+      580    0.010    0.000    0.024    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\lib\_utils_impl.py:407(_median_nancheck)
+      580    0.015    0.000    0.021    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\numeric.py:1426(normalize_axis_tuple)
+      580    0.006    0.000    0.012    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\numerictypes.py:411(issubdtype)
+      580    0.008    0.000    0.009    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\_methods.py:73(_count_reduce_items)
+      580    0.003    0.000    0.008    0.000 {method 'any' of 'numpy.ndarray' objects}
+     1160    0.003    0.000    0.006    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\numerictypes.py:229(issubclass_)
+      580    0.001    0.000    0.005    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\_methods.py:55(_any)
+       30    0.001    0.000    0.005    0.000 C:\Users\KARAN singh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\lib\_stride_tricks_impl.py:588(broadcast_arrays)
+      580    0.005    0.000    0.005    0.000 {method 'take' of 'numpy.ndarray' objects}
+     2900    0.004    0.000    0.004    0.000 {built-in method builtins.issubclass}
+
+
+

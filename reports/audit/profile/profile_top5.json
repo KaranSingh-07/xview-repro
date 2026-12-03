@@ -1,0 +1,162 @@
+{
+  "stage_a_blobs": [
+    {
+      "func": "blobs.py:114:extract_blobs",
+      "ncalls": 30,
+      "tottime_ms": 4407.857900000001,
+      "cumtime_ms": 8895.5516
+    },
+    {
+      "func": "~:0:<method 'partition' of 'numpy.ndarray' objects>",
+      "ncalls": 580,
+      "tottime_ms": 973.7629000000001,
+      "cumtime_ms": 973.7629000000001
+    },
+    {
+      "func": "geometry.py:19:backproject",
+      "ncalls": 30,
+      "tottime_ms": 781.5168,
+      "cumtime_ms": 1463.2286000000001
+    },
+    {
+      "func": "~:0:<connectedComponentsWithStats>",
+      "ncalls": 224,
+      "tottime_ms": 703.5504,
+      "cumtime_ms": 703.5504
+    },
+    {
+      "func": "shape_base.py:378:stack",
+      "ncalls": 30,
+      "tottime_ms": 624.0661000000001,
+      "cumtime_ms": 624.3603
+    }
+  ],
+  "stage_b2_gq": [
+    {
+      "func": "graph.py:224:_find_or_create_vertex",
+      "ncalls": 17414,
+      "tottime_ms": 453.98900000000003,
+      "cumtime_ms": 1611.3522
+    },
+    {
+      "func": "shape_base.py:78:atleast_2d",
+      "ncalls": 18964,
+      "tottime_ms": 288.6205,
+      "cumtime_ms": 397.6048
+    },
+    {
+      "func": "_linalg.py:2598:norm",
+      "ncalls": 18964,
+      "tottime_ms": 251.53340000000003,
+      "cumtime_ms": 455.00230000000005
+    },
+    {
+      "func": "shape_base.py:218:vstack",
+      "ncalls": 18964,
+      "tottime_ms": 239.6252,
+      "cumtime_ms": 654.8435000000001
+    },
+    {
+      "func": "graph.py:268:_add_edges_for_frame",
+      "ncalls": 900,
+      "tottime_ms": 201.0413,
+      "cumtime_ms": 703.6061
+    }
+  ],
+  "stage_c_descriptors": [
+    {
+      "func": "descriptors.py:133:random_walk_descriptors",
+      "ncalls": 30,
+      "tottime_ms": 5821.592500000001,
+      "cumtime_ms": 7346.443200000001
+    },
+    {
+      "func": "~:0:<built-in method builtins.len>",
+      "ncalls": 2115694,
+      "tottime_ms": 588.7008000000001,
+      "cumtime_ms": 588.7008000000001
+    },
+    {
+      "func": "~:0:<method 'append' of 'list' objects>",
+      "ncalls": 1411116,
+      "tottime_ms": 524.8136,
+      "cumtime_ms": 524.8136
+    },
+    {
+      "func": "~:0:<method 'add' of 'set' objects>",
+      "ncalls": 320886,
+      "tottime_ms": 159.9248,
+      "cumtime_ms": 159.9248
+    },
+    {
+      "func": "~:0:<method 'tolist' of 'numpy.ndarray' objects>",
+      "ncalls": 1854,
+      "tottime_ms": 146.3923,
+      "cumtime_ms": 146.3923
+    }
+  ],
+  "stage_d_matching": [
+    {
+      "func": "matching.py:112:match",
+      "ncalls": 30,
+      "tottime_ms": 10772.7442,
+      "cumtime_ms": 14236.646
+    },
+    {
+      "func": "~:0:<built-in method builtins.min>",
+      "ncalls": 11806414,
+      "tottime_ms": 2564.8567,
+      "cumtime_ms": 2564.8567
+    },
+    {
+      "func": "~:0:<built-in method builtins.sorted>",
+      "ncalls": 1854,
+      "tottime_ms": 266.4536,
+      "cumtime_ms": 351.82840000000004
+    },
+    {
+      "func": "~:0:<method 'get' of 'dict' objects>",
+      "ncalls": 183932,
+      "tottime_ms": 146.0695,
+      "cumtime_ms": 146.0695
+    },
+    {
+      "func": "matching.py:102:lookup",
+      "ncalls": 183932,
+      "tottime_ms": 113.20210000000002,
+      "cumtime_ms": 259.2716
+    }
+  ],
+  "stage_e_backend": [
+    {
+      "func": "backend.py:224:ransac_rigid",
+      "ncalls": 30,
+      "tottime_ms": 1188.9863,
+      "cumtime_ms": 7470.296200000001
+    },
+    {
+      "func": "backend.py:155:fit_rigid_umeyama",
+      "ncalls": 27512,
+      "tottime_ms": 944.4921,
+      "cumtime_ms": 3496.5443
+    },
+    {
+      "func": "_linalg.py:1666:svd",
+      "ncalls": 27542,
+      "tottime_ms": 631.647,
+      "cumtime_ms": 1019.2780000000001
+    },
+    {
+      "func": "numeric.py:1562:cross",
+      "ncalls": 27454,
+      "tottime_ms": 606.1762000000001,
+      "cumtime_ms": 1896.5089000000003
+    },
+    {
+      "func": "~:0:<method 'reduce' of 'numpy.ufunc' objects>",
+      "ncalls": 111057,
+      "tottime_ms": 504.7501,
+      "cumtime_ms": 504.7501
+    }
+  ]
+}
