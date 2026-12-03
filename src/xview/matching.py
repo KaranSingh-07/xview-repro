@@ -20,6 +20,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 import numpy as np
+from scipy import sparse
 
 from xview.descriptors import encode_rows
 
@@ -42,6 +43,68 @@ class MatchingConfig:
         return cls(top_k=int(cfg["matching"]["top_k"]))
 
 
+def _build_sparse_from_codes(
+    codes: np.ndarray,
+    num_db_vertices: int,
+) -> tuple[np.ndarray, int, np.ndarray, sparse.csr_matrix, np.ndarray, np.ndarray, np.ndarray]:
+    """Build unary-expanded CSR matrix ``D_T`` and sorted CSR postings from ``codes``."""
+    N_db, n_cols = codes.shape if codes.ndim == 2 and codes.size > 0 else (num_db_vertices, 0)
+    if N_db == 0 or n_cols == 0:
+        empty_i64 = np.empty(0, dtype=np.int64)
+        empty_i32 = np.empty(0, dtype=np.int32)
+        empty_csr = sparse.csr_matrix((0, N_db), dtype=np.int32)
+        return empty_i64, 1, empty_i64, empty_csr, np.zeros(1, dtype=np.int64), empty_i32, empty_i32
+
+    dv, _ = np.nonzero(codes >= 0)
+    if dv.size == 0:
+        empty_i64 = np.empty(0, dtype=np.int64)
+        empty_i32 = np.empty(0, dtype=np.int32)
+        empty_csr = sparse.csr_matrix((0, N_db), dtype=np.int32)
+        return empty_i64, 1, empty_i64, empty_csr, np.zeros(1, dtype=np.int64), empty_i32, empty_i32
+
+    c_valid = codes[codes >= 0]
+    order = np.lexsort((c_valid, dv))
+    dv_s = dv[order].astype(np.int32, copy=False)
+    c_s = c_valid[order]
+
+    L = len(c_s)
+    idx = np.arange(L, dtype=np.int64)
+    is_new_pair = np.empty(L, dtype=bool)
+    is_new_pair[0] = True
+    if L > 1:
+        is_new_pair[1:] = (dv_s[1:] != dv_s[:-1]) | (c_s[1:] != c_s[:-1])
+    run_starts = np.maximum.accumulate(np.where(is_new_pair, idx, 0))
+    occ = idx - run_starts
+
+    # Unique sorted codes + CSR postings for lookup(code)
+    u_codes, inv_code = np.unique(c_s, return_inverse=True)
+    pair_starts = np.flatnonzero(is_new_pair)
+    pair_ends = np.empty(len(pair_starts), dtype=np.int64)
+    pair_ends[:-1] = pair_starts[1:]
+    pair_ends[-1] = L
+    p_cnt_raw = (pair_ends - pair_starts).astype(np.int32)
+    p_db_raw = dv_s[pair_starts]
+    p_code_raw = inv_code[pair_starts]
+
+    # Sort postings by inv_code (keeping db_v ascending within each code)
+    p_ord = np.lexsort((p_db_raw, p_code_raw))
+    p_code_s = p_code_raw[p_ord]
+    p_db = p_db_raw[p_ord]
+    p_cnt = p_cnt_raw[p_ord]
+    p_indptr = np.zeros(len(u_codes) + 1, dtype=np.int64)
+    np.add.at(p_indptr[1:], p_code_s, 1)
+    np.cumsum(p_indptr, out=p_indptr)
+
+    # Unary thermometer expansion: (inv_code, occ) -> exact min(c_q, c_d) via dot product
+    occ_stride = int(n_cols) + 1
+    exp_keys = inv_code.astype(np.int64) * occ_stride + occ
+    u_exp, col_ids = np.unique(exp_keys, return_inverse=True)
+    ones = np.ones(L, dtype=np.int32)
+    D_T = sparse.csr_matrix((ones, (col_ids, dv_s)), shape=(len(u_exp), N_db), dtype=np.int32)
+    D_T.sum_duplicates()
+    return u_codes, occ_stride, u_exp, D_T, p_indptr, p_db, p_cnt
+
+
 class DbIndex:
     """Inverted index mapping encoded descriptor rows to ``(db_vertex, count)``.
 
@@ -58,10 +121,75 @@ class DbIndex:
         postings: dict[int, list[tuple[int, int]]],
         num_db_vertices: int,
         encode_base: int = 128,
+        *,
+        _fast_state: tuple[
+            np.ndarray, int, np.ndarray, sparse.csr_matrix, np.ndarray, np.ndarray, np.ndarray
+        ]
+        | None = None,
     ) -> None:
         self._postings = postings
         self.num_db_vertices = num_db_vertices
         self.encode_base = encode_base
+        if _fast_state is not None:
+            (
+                self._u_codes,
+                self._occ_stride,
+                self._u_exp,
+                self._D_T,
+                self._p_indptr,
+                self._p_db,
+                self._p_cnt,
+            ) = _fast_state
+        else:
+            # Backwards-compatible construction from arbitrary postings dict
+            if postings:
+                u_codes = np.array(sorted(postings.keys()), dtype=np.int64)
+                p_indptr = np.zeros(len(u_codes) + 1, dtype=np.int64)
+                db_list: list[int] = []
+                cnt_list: list[int] = []
+                row_exp_cols: list[int] = []
+                row_exp_dbs: list[int] = []
+                max_c = 1
+                for ci, code in enumerate(u_codes.tolist()):
+                    plist = sorted(postings[code], key=lambda x: x[0])
+                    p_indptr[ci + 1] = p_indptr[ci] + len(plist)
+                    for dv, cnt in plist:
+                        db_list.append(dv)
+                        cnt_list.append(cnt)
+                        if cnt > max_c:
+                            max_c = cnt
+                occ_stride = max_c + 1
+                for ci, code in enumerate(u_codes.tolist()):
+                    for dv, cnt in postings[code]:
+                        base_k = ci * occ_stride
+                        for t in range(cnt):
+                            row_exp_cols.append(base_k + t)
+                            row_exp_dbs.append(dv)
+                if row_exp_cols:
+                    u_exp, col_ids = np.unique(np.array(row_exp_cols, dtype=np.int64), return_inverse=True)
+                    D_T = sparse.csr_matrix(
+                        (np.ones(len(col_ids), dtype=np.int32), (col_ids, np.array(row_exp_dbs, dtype=np.int32))),
+                        shape=(len(u_exp), num_db_vertices),
+                        dtype=np.int32,
+                    )
+                else:
+                    u_exp = np.empty(0, dtype=np.int64)
+                    D_T = sparse.csr_matrix((0, num_db_vertices), dtype=np.int32)
+                self._u_codes = u_codes
+                self._occ_stride = occ_stride
+                self._u_exp = u_exp
+                self._D_T = D_T
+                self._p_indptr = p_indptr
+                self._p_db = np.asarray(db_list, dtype=np.int32)
+                self._p_cnt = np.asarray(cnt_list, dtype=np.int32)
+            else:
+                self._u_codes = np.empty(0, dtype=np.int64)
+                self._occ_stride = 1
+                self._u_exp = np.empty(0, dtype=np.int64)
+                self._D_T = sparse.csr_matrix((0, num_db_vertices), dtype=np.int32)
+                self._p_indptr = np.zeros(1, dtype=np.int64)
+                self._p_db = np.empty(0, dtype=np.int32)
+                self._p_cnt = np.empty(0, dtype=np.int32)
 
     @classmethod
     def build(cls, db_desc: np.ndarray, encode_base: int = 128) -> DbIndex:
@@ -82,31 +210,30 @@ class DbIndex:
         """
         codes = encode_rows(db_desc, base=encode_base)  # (N_db, n)
         N_db = codes.shape[0]
-        postings: dict[int, list[tuple[int, int]]] = defaultdict(list)
-
-        for db_v in range(N_db):
-            row_codes = codes[db_v]
-            valid = row_codes[row_codes >= 0]
-            if valid.size == 0:
-                continue
-            uniq_codes, counts = np.unique(valid, return_counts=True)
-            for code, cnt in zip(uniq_codes.tolist(), counts.tolist()):
-                postings[code].append((db_v, cnt))
-
+        fast_state = _build_sparse_from_codes(codes, N_db)
         return cls(
-            postings=dict(postings),
+            postings={},
             num_db_vertices=N_db,
             encode_base=encode_base,
+            _fast_state=fast_state,
         )
 
     def lookup(self, code: int) -> list[tuple[int, int]]:
         """Return ``[(db_vertex, count), ...]`` for one encoded walk row."""
-        return self._postings.get(code, [])
+        if self._postings:
+            return self._postings.get(code, [])
+        if self._u_codes.size == 0:
+            return []
+        pos = int(np.searchsorted(self._u_codes, code))
+        if pos >= len(self._u_codes) or int(self._u_codes[pos]) != code:
+            return []
+        s0, s1 = int(self._p_indptr[pos]), int(self._p_indptr[pos + 1])
+        return list(zip(self._p_db[s0:s1].tolist(), self._p_cnt[s0:s1].tolist()))
 
     @property
     def num_unique_codes(self) -> int:
         """Number of distinct encoded walk rows stored in the index."""
-        return len(self._postings)
+        return len(self._postings) if self._postings else int(self._u_codes.size)
 
 
 def match(
@@ -154,7 +281,8 @@ def match(
         raise ValueError(f"k must be positive, got {k}")
 
     N_q = query_desc.shape[0]
-    if N_q == 0 or index.num_db_vertices == 0:
+    N_db = index.num_db_vertices
+    if N_q == 0 or N_db == 0 or index._u_exp.size == 0:
         return (
             np.empty(0, dtype=np.int64),
             np.empty(0, dtype=np.int64),
@@ -162,44 +290,121 @@ def match(
         )
 
     q_codes = encode_rows(query_desc, base=index.encode_base)  # (N_q, n)
-    db_cls = np.asarray(db_class_ids, dtype=np.int64)
+    valid_mask = q_codes >= 0
+    n_valid_per_q = np.sum(valid_mask, axis=1)  # (N_q,)
+    qv, _ = np.nonzero(valid_mask)
+    if qv.size == 0:
+        return (
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.float64),
+        )
 
-    out_q: list[int] = []
-    out_db: list[int] = []
-    out_s: list[float] = []
+    c_q = q_codes[valid_mask]
+    # Keep only query codes that exist in index before lexsort/occ expansion
+    u_codes = index._u_codes
+    pos_code = np.searchsorted(u_codes, c_q)
+    in_bounds = pos_code < len(u_codes)
+    matched_code = np.zeros(len(c_q), dtype=bool)
+    matched_code[in_bounds] = u_codes[pos_code[in_bounds]] == c_q[in_bounds]
+    if not np.any(matched_code):
+        return (
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.float64),
+        )
+
+    qv_m = qv[matched_code]
+    code_idx_m = pos_code[matched_code]
+    order = np.lexsort((code_idx_m, qv_m))
+    qv_s = qv_m[order]
+    ci_s = code_idx_m[order]
+
+    L = len(ci_s)
+    idx = np.arange(L, dtype=np.int64)
+    is_new = np.empty(L, dtype=bool)
+    is_new[0] = True
+    if L > 1:
+        is_new[1:] = (qv_s[1:] != qv_s[:-1]) | (ci_s[1:] != ci_s[:-1])
+    run_starts = np.maximum.accumulate(np.where(is_new, idx, 0))
+    occ_q = idx - run_starts
+
+    occ_stride = index._occ_stride
+    within_occ = occ_q < occ_stride
+    if not np.any(within_occ):
+        return (
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.float64),
+        )
+
+    qv_s = qv_s[within_occ]
+    q_exp_keys = ci_s[within_occ].astype(np.int64) * occ_stride + occ_q[within_occ]
+
+    u_exp = index._u_exp
+    pos_exp = np.searchsorted(u_exp, q_exp_keys)
+    in_exp = pos_exp < len(u_exp)
+    hit_exp = np.zeros(len(q_exp_keys), dtype=bool)
+    hit_exp[in_exp] = u_exp[pos_exp[in_exp]] == q_exp_keys[in_exp]
+    if not np.any(hit_exp):
+        return (
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.float64),
+        )
+
+    qv_f = qv_s[hit_exp]
+    cols_f = pos_exp[hit_exp]
+    Q_csr = sparse.csr_matrix(
+        (np.ones(len(qv_f), dtype=np.int32), (qv_f, cols_f)),
+        shape=(N_q, len(u_exp)),
+        dtype=np.int32,
+    )
+    # Single C++ sparse SpGEMM gives exact sum_code min(count_q, count_db) for all (q, d)
+    sim_csr = Q_csr @ index._D_T  # (N_q, N_db)
+
+    db_cls = np.asarray(db_class_ids, dtype=np.int64)
+    q_seed_classes = query_desc[:, 0, 0].astype(np.int64)
+    indptr = sim_csr.indptr
+    indices = sim_csr.indices
+    data = sim_csr.data
+
+    out_q: list[np.ndarray] = []
+    out_db: list[np.ndarray] = []
+    out_s: list[np.ndarray] = []
 
     for q in range(N_q):
-        row_codes = q_codes[q]
-        valid = row_codes[row_codes >= 0]
-        n_valid_q = int(valid.size)
+        n_valid_q = int(n_valid_per_q[q])
         if n_valid_q == 0:
             continue
-
-        q_seed_cls = int(query_desc[q, 0, 0])
-        uniq_codes, q_counts = np.unique(valid, return_counts=True)
-
-        # Accumulate multiset intersection counts per candidate DB vertex
-        shared_counts: dict[int, int] = defaultdict(int)
-        for code, cnt_q in zip(uniq_codes.tolist(), q_counts.tolist()):
-            for db_v, cnt_db in index.lookup(code):
-                if int(db_cls[db_v]) == q_seed_cls:
-                    shared_counts[db_v] += min(cnt_q, cnt_db)
-
-        if not shared_counts:
+        p0, p1 = int(indptr[q]), int(indptr[q + 1])
+        if p0 == p1:
             continue
+        cols_q = indices[p0:p1]
+        vals_q = data[p0:p1]
+        same = (db_cls[cols_q] == q_seed_classes[q]) & (vals_q > 0)
+        if not np.any(same):
+            continue
+        cols_ok = cols_q[same]
+        vals_ok = vals_q[same]
+        # Deterministic sort by (-shared, db_v)
+        ord_q = np.lexsort((cols_ok, -vals_ok))
+        if len(ord_q) > k:
+            ord_q = ord_q[:k]
+        top_cols = cols_ok[ord_q].astype(np.int64, copy=False)
+        top_vals = vals_ok[ord_q] / float(n_valid_q)
+        out_q.append(np.full(len(top_cols), q, dtype=np.int64))
+        out_db.append(top_cols)
+        out_s.append(top_vals)
 
-        # Sort by (-shared, db_v) for deterministic tie-breaking
-        ranked = sorted(shared_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:k]
-        for db_v, shared in ranked:
-            out_q.append(q)
-            out_db.append(db_v)
-            out_s.append(shared / float(n_valid_q))
+    if not out_q:
+        return (
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.float64),
+        )
 
-    return (
-        np.asarray(out_q, dtype=np.int64),
-        np.asarray(out_db, dtype=np.int64),
-        np.asarray(out_s, dtype=np.float64),
-    )
+    return np.concatenate(out_q), np.concatenate(out_db), np.concatenate(out_s)
 
 
 def brute_force_match(
