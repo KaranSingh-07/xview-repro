@@ -263,45 +263,92 @@ def ransac_rigid(
     P_q = np.asarray(q_pos, dtype=np.float64)[q_idx]      # (M, 3)
     P_db = np.asarray(db_pos, dtype=np.float64)[db_idx]   # (M, 3)
 
-    best_count = 0
-    best_rms = float("inf")
-    best_mask = np.zeros(M, dtype=bool)
-    best_T = np.eye(4, dtype=np.float64)
-
     thresh = cfg.inlier_thresh_m
     samples = rng.integers(0, M, size=(cfg.ransac_iters, 3))
 
-    for it in range(cfg.ransac_iters):
-        i0, i1, i2 = int(samples[it, 0]), int(samples[it, 1]), int(samples[it, 2])
-        if i0 == i1 or i0 == i2 or i1 == i2:
-            continue
-        if q_idx[i0] == q_idx[i1] or q_idx[i0] == q_idx[i2] or q_idx[i1] == q_idx[i2]:
-            continue
-        if db_idx[i0] == db_idx[i1] or db_idx[i0] == db_idx[i2] or db_idx[i1] == db_idx[i2]:
+    # Vectorised validity checks (distinct sample indices, distinct q/db vertices, non-collinear)
+    i0 = samples[:, 0]
+    i1 = samples[:, 1]
+    i2 = samples[:, 2]
+    valid = (i0 != i1) & (i0 != i2) & (i1 != i2)
+    valid &= (q_idx[i0] != q_idx[i1]) & (q_idx[i0] != q_idx[i2]) & (q_idx[i1] != q_idx[i2])
+    valid &= (db_idx[i0] != db_idx[i1]) & (db_idx[i0] != db_idx[i2]) & (db_idx[i1] != db_idx[i2])
+
+    valid_samples = samples[valid]
+    if valid_samples.shape[0] == 0:
+        return np.eye(4, dtype=np.float64), np.zeros(M, dtype=bool), float("inf")
+
+    Q_tri = P_q[valid_samples]   # (H, 3, 3)
+    D_tri = P_db[valid_samples]  # (H, 3, 3)
+    v1 = Q_tri[:, 1, :] - Q_tri[:, 0, :]
+    v2 = Q_tri[:, 2, :] - Q_tri[:, 0, :]
+    cx = v1[:, 1] * v2[:, 2] - v1[:, 2] * v2[:, 1]
+    cy = v1[:, 2] * v2[:, 0] - v1[:, 0] * v2[:, 2]
+    cz = v1[:, 0] * v2[:, 1] - v1[:, 1] * v2[:, 0]
+    non_col = (cx * cx + cy * cy + cz * cz) >= 1e-16
+
+    Q_tri = Q_tri[non_col]
+    D_tri = D_tri[non_col]
+    H_ok = Q_tri.shape[0]
+    if H_ok == 0:
+        return np.eye(4, dtype=np.float64), np.zeros(M, dtype=bool), float("inf")
+
+    # Batched reflection-safe Umeyama / Kabsch over all valid 3-point hypotheses
+    mu_s = np.mean(Q_tri, axis=1)  # (H_ok, 3)
+    mu_d = np.mean(D_tri, axis=1)  # (H_ok, 3)
+    X = Q_tri - mu_s[:, None, :]   # (H_ok, 3, 3)
+    Y = D_tri - mu_d[:, None, :]   # (H_ok, 3, 3)
+    H_cov = np.einsum("hki,hkj->hij", Y, X)  # (H_ok, 3, 3)
+    U, _, Vt = np.linalg.svd(H_cov)
+    dets = np.linalg.det(np.matmul(U, Vt))
+    U_scaled = U.copy()
+    U_scaled[:, :, 2] *= np.where(dets >= 0.0, 1.0, -1.0)[:, None]
+    R_all = np.matmul(U_scaled, Vt)  # (H_ok, 3, 3)
+    t_all = mu_d - np.einsum("hij,hj->hi", R_all, mu_s)  # (H_ok, 3)
+
+    # Evaluate inliers via single 2D dgemm + zero-copy in-place squared residuals
+    P_q_T = np.ascontiguousarray(P_q.T)    # (3, M)
+    P_db_T = np.ascontiguousarray(P_db.T)  # (3, M)
+    thresh_sq = thresh * thresh
+
+    best_count = 0
+    best_rms = float("inf")
+    best_h = -1
+    chunk_size = 2048 if H_ok > 2048 else H_ok
+    for start in range(0, H_ok, chunk_size):
+        end = min(start + chunk_size, H_ok)
+        C = end - start
+        pts = (R_all[start:end].reshape(-1, 3) @ P_q_T).reshape(C, 3, M)
+        pts += t_all[start:end, :, None]
+        pts -= P_db_T[None, :, :]
+        pts *= pts
+        sq_res = pts[:, 0, :]
+        sq_res += pts[:, 1, :]
+        sq_res += pts[:, 2, :]
+
+        masks_c = sq_res <= thresh_sq
+        counts_c = np.sum(masks_c, axis=1)
+        c_max = int(np.max(counts_c))
+        if c_max < 3 or c_max < best_count:
             continue
 
-        pts_q3 = P_q[[i0, i1, i2]]
-        # Skip collinear / degenerate triplets
-        area2 = np.linalg.norm(np.cross(pts_q3[1] - pts_q3[0], pts_q3[2] - pts_q3[0]))
-        if area2 < 1e-8:
-            continue
+        top_idx = np.flatnonzero(counts_c == c_max)
+        sel_sq = sq_res[top_idx]
+        sel_m = masks_c[top_idx]
+        rms_vals = np.sqrt(np.sum(sel_sq * sel_m, axis=1) / float(c_max))
+        best_local = int(np.argmin(rms_vals))
+        cand_rms = float(rms_vals[best_local])
+        if c_max > best_count or cand_rms < best_rms:
+            best_count = c_max
+            best_rms = cand_rms
+            best_h = int(start + top_idx[best_local])
 
-        T_cand = fit_rigid_umeyama(pts_q3, P_db[[i0, i1, i2]])
-        pts_tx = (T_cand[:3, :3] @ P_q.T).T + T_cand[:3, 3]
-        res = np.linalg.norm(pts_tx - P_db, axis=1)
-        mask = res <= thresh
-        count = int(mask.sum())
-        if count < 3:
-            continue
+    if best_count < 3 or best_h < 0:
+        return np.eye(4, dtype=np.float64), np.zeros(M, dtype=bool), float("inf")
 
-        rms = float(np.sqrt(np.mean(res[mask] ** 2)))
-        if count > best_count or (count == best_count and rms < best_rms):
-            best_count = count
-            best_rms = rms
-            best_mask = mask
-            best_T = T_cand
-
-    if best_count < 3:
+    pts_best = (R_all[best_h] @ P_q_T).T + t_all[best_h]
+    best_mask = np.linalg.norm(pts_best - P_db, axis=1) <= thresh
+    if int(best_mask.sum()) < 3:
         return np.eye(4, dtype=np.float64), np.zeros(M, dtype=bool), float("inf")
 
     # Refit on all consensus inliers
@@ -387,15 +434,25 @@ def refine_gauss_newton(
     I6 = np.eye(6, dtype=np.float64)
 
     for _ in range(cfg.gn_max_iters):
-        # Build normal equations H = J^T J, g = J^T r
-        # J_i = [-R @ [p_{q,i}]_x,  I_3]  (3 x 6)
-        H = np.zeros((6, 6), dtype=np.float64)
-        g = np.zeros(6, dtype=np.float64)
-        for i in range(K_pts):
-            J_rot = -R @ _skew(P_q[i])
-            J_i = np.hstack([J_rot, I3])
-            H += J_i.T @ J_i
-            g += J_i.T @ res[i]
+        # Vectorised normal equations H = J^T J, g = J^T r
+        # J_i = [-R @ [p_{q,i}]_x,  I_3]  (K, 3, 6)
+        px = P_q[:, 0]
+        py = P_q[:, 1]
+        pz = P_q[:, 2]
+        skews = np.zeros((K_pts, 3, 3), dtype=np.float64)
+        skews[:, 0, 1] = -pz
+        skews[:, 0, 2] = py
+        skews[:, 1, 0] = pz
+        skews[:, 1, 2] = -px
+        skews[:, 2, 0] = -py
+        skews[:, 2, 1] = px
+
+        J_rot = -np.matmul(R[None, :, :], skews)  # (K, 3, 3)
+        J_all = np.empty((K_pts, 3, 6), dtype=np.float64)
+        J_all[:, :, :3] = J_rot
+        J_all[:, :, 3:] = I3[None, :, :]
+        H = np.einsum("kij,kil->jl", J_all, J_all)
+        g = np.einsum("kij,ki->j", J_all, res)
 
         dx = -np.linalg.solve(H + cfg.gn_damping * I6, g)
         if float(np.linalg.norm(dx)) < cfg.gn_tol:
