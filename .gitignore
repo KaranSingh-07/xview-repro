@@ -1,4 +1,10 @@
 data/
-reports/.seq_cache.pkl
+reports/
+cache/
+*.pkl
 .pytest_cache/
 __pycache__/
+*.pyc
+*.prof
+logs/
+*.log

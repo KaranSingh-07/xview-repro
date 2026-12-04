@@ -1,9 +1,0 @@
-{
-  "frames_checked": 10,
-  "thresholds_checked": [
-    1000,
-    2000
-  ],
-  "max_centre_diff_m": 0.0,
-  "bit_exact": true
-}
