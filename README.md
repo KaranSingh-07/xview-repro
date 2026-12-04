@@ -9,11 +9,11 @@ Clean-room Python reproduction of **X-View: Graph-Based Semantic Multi-View Loca
 - `configs/default.yaml` — All tunable parameters (dataset, classes, blobs, graph, descriptors, matching, back-end, evaluation, ablations).
 - `configs/conventions.yaml` — Discovered SYNTHIA camera-axis convention (`P = -I_3`, `depth_mode: z`).
 - `src/xview/` — Core library (`dataset.py`, `geometry.py`, `blobs.py`, `graph.py`, `descriptors.py`, `matching.py`, `backend.py`, `metrics.py`, `pipeline.py`).
-- `scripts/` — Data checks (`check_data.py`, `discover_conventions.py`), visualisations (`viz_graph.py`, `diagnose_matching.py`, `make_figs.py`), and evaluation runners (`run_eval.py`, `run_phase5.py`).
-- `tests/` — Unit tests across Phases 1–5 (`pytest`).
+- `scripts/` — Data checks (`check_data.py`, `discover_conventions.py`), visualisations (`viz_graph.py`, `diagnose_matching.py`, `make_figs.py`), evaluation runners (`run_eval.py`, `run_phase5.py`), and audit/verification utilities (`regression_gate.py`, `bench_timing.py`, `profile_stages.py`, `audit_*.py`, `build_phase3_registry.py`, `export_phase3_pdf.py`).
+- `tests/` — Unit tests across Phases 1–5 (`pytest`, `40/40` passing).
 - `docs/assumptions.md` & `docs/deviations.md` — Tracked open choices (**A1–A17**) and deliberate departures (**D1–D4**).
-- `reports/` — Generated CSVs, summaries, diagnostic PNGs, Stage B comparison (`stage_b_summary.yaml`), and `results_vs_paper.md`.
-- `audit/` — Read-only verification bundle (`AUDIT_BUNDLE.md`, `05_metrics.md`, `audit_metrics.py`, diagnostic plots) for pre-fix Stage A CSVs.
+- `reports/` — Phase 5 baseline CSVs/PNGs (`stage_b_summary.yaml`, historical pre-audit `results_vs_paper.md`), controlled accuracy/timing audit artifacts under `reports/audit/`, and canonical verified outputs under **`reports/final/`** ([XView_Audit_Report.md](reports/final/XView_Audit_Report.md), [XView_Audit_Report.pdf](reports/final/XView_Audit_Report.pdf), `numbers.json`, `CHECKLIST.md`, `logs/`).
+- `audit/` — Earlier pre-fix read-only verification bundle (`AUDIT_BUNDLE.md`, `05_metrics.md`, `audit_metrics.py`, diagnostic plots).
 
 ---
 
@@ -66,22 +66,30 @@ Place `SYNTHIA-SEQS-04-SUMMER` under `data/synthia/SYNTHIA-SEQS-04-SUMMER/` (ign
    python scripts/make_figs.py
    ```
 
+7. **Audit & Optimization Verification (Regression Gate & Single-Thread Benchmark)**:
+   ```bash
+   python scripts/regression_gate.py
+   python scripts/regression_gate.py --eval-5seed
+   python scripts/bench_timing.py --pin-cpu 0 --skip-recomputed
+   ```
+
 ---
 
-## Expected Runtime
+## Verified Audit Summary (`audit/phase3` / `main`)
 
-Measured on **Intel(R) Core(TM) Ultra 7 155H** (`OMP_NUM_THREADS=1`):
+> **Canonical Report**: See [reports/final/XView_Audit_Report.md](reports/final/XView_Audit_Report.md) ([PDF](reports/final/XView_Audit_Report.pdf)) and [reports/final/numbers.json](reports/final/numbers.json). The earlier `reports/results_vs_paper.md` contains superseded pre-fix values and paper misstatements cataloged in [reports/audit/report_corrections.md](reports/audit/report_corrections.md).
 
-- **Initial `SequenceCache` extraction** (901 `Omni_F` + 901 `Omni_B` frames, cached to `reports/.seq_cache.pkl`): ~6 min once.
-- **Single-query latency breakdown (Table I style)**:
-  - Blob extraction (1 frame): ~301 ms
-  - Query graph construction (`G_q`): ~48 ms
-  - Random-walk descriptor generation: ~117 ms
-  - Inverted-index matching: ~278 ms
-  - Geometric back-end (Stage A RANSAC + Gauss-Newton): ~373 ms
-  - **Total per query**: ~1,117 ms
-- **5-seed full evaluation** (`stride=1`, 872 windows/seed): ~10–12 min per seed (~55 min for all 5 seeds using the blob cache).
-- **All Phase 5 ablations** (`stride=2`, 436 windows/setting): ~35–45 min.
+### Accuracy (`baseline-v1` parity, 5 seeds x 872 windows, `SYNTHIA-SEQS-04-SUMMER`)
+- **Unfiltered `Acc@20m`**: **`22.71% +/- 1.61%`** (median error `59.52 m`).
+- **Filtered Confidence (`n_inliers >= tau`, `Recall = TP/(TP+FN)`)**: **`87.21% +/- 4.58%`** precision at nominal `R=0.20` (`24.45%` discrete achieved recall, `6.44%` of queries accepted), `AUROC = 0.799`, **`0.6347`** anchored / **`0.6288`** discrete PR AUC.
+- **Unweighted RMS residual (`s <= t_c`)**: **`0.1952`** PR AUC over correct queries (`0.0446` over all queries), `AUROC = 0.451` due to low-inlier RANSAC overfitting (`50.69%` of wrong queries have `n_inliers = 3..5`).
+
+### Single-Thread Runtime (`OMP/MKL/OPENBLAS_NUM_THREADS=1`, Intel Core Ultra 7 155H, `--pin-cpu 0`)
+- **`v2` Pinned Baseline (`baseline-v1`)**: **`503.48 ms`** cached Stage A total (`(a) 179.66 ms`, `(b2) 27.59 ms`, `(c) 56.18 ms`, `(d) 108.51 ms`, `(e) 131.52 ms`).
+- **Optimized Vectorized (`timing_after.json`, battery power)**: **`98.25 ms`** cached Stage A total (**`5.12x`** speedup vs `v2`: `(a) 50.38 ms`, `(b2) 17.76 ms`, `(c) 11.61 ms`, `(d) 6.58 ms`, `(e) 11.92 ms`).
+- **Clean-Run Verification (`reports/final/logs/timing_verify.json`, CPU boost)**: **`65.44 ms`** cached Stage A total (`(a) 29.66 ms`, `(b2) 14.65 ms`, `(c) 8.58 ms`, `(d) 4.71 ms`, `(e) 7.84 ms`) vs **`371.3 +/- 108.5 ms`** in Paper Table I (`arXiv:1709.09905v3`, Xeon E3-1226 C++).
+- **Regression Gate**: `40/40` unit tests passing, bit-exact descriptors/matches/inliers and `0.00e+00 m` 5-seed pose/error diff vs `baseline-v1`.
+- **Stage B Pose-Graph Back-End** (`reports/audit/recon/d3_stage_b_timing.json`): `8136.92 ms` mean per query.
 
 ---
 
